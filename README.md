@@ -243,8 +243,9 @@ origins, so a hosted page cannot use it. Previews, tab capture, Internet Archive
 
 ### Link previews
 
-Both pages carry Open Graph and Twitter card tags plus a `theme-color` matching the shelf's background (`#e9e7f4`), so a
-pasted link previews with the right title and description instead of a bare URL. They deliberately carry no `og:url` or
+The shelf, the support page and all five game pages carry Open Graph and Twitter card tags plus a `theme-color` matching
+the shelf's background (`#e9e7f4`), so a pasted `race.html` or `rush.html` link previews with that game's title and pitch
+instead of a bare URL. They deliberately carry no `og:url` or
 `og:image`: both have to be absolute, and the published origin is not known at build time, so a relative one would just
 be ignored. Once the site has an address, add these to both `<head>`s — and switch the card to `summary_large_image` if
 you ship an image:
