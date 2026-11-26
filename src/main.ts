@@ -2,7 +2,7 @@ import '@fontsource-variable/bricolage-grotesque';
 import './style.css';
 import { envelope } from './audio';
 import { buildRaceInWorker } from './buildClient';
-import { canExport, downloadExport, exportFormat, exportVideo, labelExportButton } from './encode';
+import { canExport, downloadExport, exportFormat, labelExportButton } from './exportSupport';
 import { GamePanel } from './gameui';
 import { FONT, Renderer } from './render';
 import { FPS, type Race } from './sim';
@@ -199,6 +199,7 @@ $('export').addEventListener('click', async () => {
   const bar = $<HTMLProgressElement>('bar'); bar.hidden = false;
   try {
     const verb = exportFormat() === 'webm' ? 'Recording' : 'Rendering';
+    const { exportVideo } = await import('./encode');
     const { blob, ext } = await exportVideo(renderer, race, mix, (p) => { bar.value = p; status(`${verb} video… ${Math.round(p * 100)}%`); });
     downloadExport(blob, `marblecut-${race.seed}.${ext}`);
     status(`Done. Your ${ext.toUpperCase()} downloaded.`);

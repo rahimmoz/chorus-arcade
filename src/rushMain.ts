@@ -3,7 +3,7 @@ import './style.css';
 import { envelope } from './audio';
 import { beatGrid } from './beat';
 import { buildRushInWorker } from './buildClient';
-import { canExport, downloadExport, exportFormat, exportVideo, labelExportButton } from './encode';
+import { canExport, downloadExport, exportFormat, labelExportButton } from './exportSupport';
 import { GamePanel } from './gameui';
 import { ARENAS, FPS, PRESSURES, type Arena, type Pressure, type Rush } from './rush';
 import { FONT } from './render';
@@ -245,6 +245,7 @@ async function doExport(): Promise<void> {
       clock = mixed;
     }
     const verb = exportFormat() === 'webm' ? 'Recording' : 'Rendering';
+    const { exportVideo } = await import('./encode');
     const { blob, ext } = await exportVideo(renderer, battle, mixed, (p) => {
       bar.value = p;
       status(`${verb} video… ${Math.round(p * 100)}%`);

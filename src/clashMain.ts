@@ -4,7 +4,7 @@ import { envelope } from './audio';
 import { beatGrid } from './beat';
 import { buildDuelInWorker } from './buildClient';
 import { FPS, VENUES, WEAPONS, WEAPON_MIXES, type Duel, type Venue, type Weapon, type WeaponMix } from './clash';
-import { canExport, downloadExport, exportFormat, exportVideo, labelExportButton } from './encode';
+import { canExport, downloadExport, exportFormat, labelExportButton } from './exportSupport';
 import { GamePanel, type LineupRow } from './gameui';
 import { FONT } from './render';
 import { ClashRenderer } from './renderClash';
@@ -303,6 +303,7 @@ async function doExport(): Promise<void> {
       clock = mixed;
     }
     const verb = exportFormat() === 'webm' ? 'Recording' : 'Rendering';
+    const { exportVideo } = await import('./encode');
     const { blob, ext } = await exportVideo(renderer, duel, mixed, (p) => {
       bar.value = p;
       status(`${verb} video… ${Math.round(p * 100)}%`);

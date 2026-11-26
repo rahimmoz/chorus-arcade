@@ -291,7 +291,9 @@ responsible for the rights to anything you publish.
    Loudness of the clip drives a subtle pulse on the background and bumpers.
 4. **Export** (`src/encode.ts`). Every frame is drawn to the canvas and encoded with WebCodecs (H.264 + AAC) via
    [Mediabunny](https://mediabunny.dev), then muxed to MP4 and downloaded. Without WebCodecs, the same canvas and
-   mix are recorded in real time with MediaRecorder to WebM instead.
+   mix are recorded in real time with MediaRecorder to WebM instead. The encoder is its own chunk, fetched on the
+   first **Export** click: the pages import the format check, the button label and the download helper from
+   `src/exportSupport.ts`, so browsing a game or building a clip never loads the muxer.
 
 Because the race is recorded before anything plays, audio, preview and export can never drift apart.
 
@@ -471,7 +473,8 @@ scripts/helpertest.ts     helper health and successful-stream test
 scripts/rushtest.ts       Rush's arena, hearts, determinism and rigging check
 src/subs.ts     LRC parsing and clip re-timing
 src/render.ts   canvas renderer
-src/encode.ts   MP4 export, WebM fallback and download
+src/encode.ts   MP4 export and WebM fallback, loaded on the first Export click
+src/exportSupport.ts  export capability check, button label and download helper
 src/exportcheck.ts  deterministic export check (MP4 + WebM)
 exportcheck.html    dev-only page that runs the export check
 src/buildcheck.ts   worker-vs-main determinism check
