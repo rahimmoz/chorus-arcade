@@ -13,10 +13,11 @@ a { color: inherit; }
 .masthead p { margin: 0; color: var(--muted); max-width: 64ch; line-height: 1.5; }
 
 .masthead .support-link {
-  display: inline-block; margin-top: 16px; color: var(--accent); font-weight: 700; font-size: 0.92rem;
-  text-decoration: none;
+  display: inline-block; margin-top: 20px; padding: 10px 18px; border-radius: 999px;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 0.94rem; text-decoration: none;
+  box-shadow: 0 8px 20px rgba(58, 70, 255, 0.28); transition: background 0.16s ease, transform 0.16s ease;
 }
-.masthead .support-link:hover { text-decoration: underline; }
+.masthead .support-link:hover { background: #2b36d9; text-decoration: none; transform: translateY(-1px); }
 
 .shelf-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); margin: 42px 0 14px; font-weight: 700; }
 #shelf { list-style: none; margin: 0; padding: 0; display: grid; gap: 24px 20px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
@@ -94,6 +95,35 @@ a.thumb:hover { transform: translateY(-4px); box-shadow: 0 24px 46px rgba(26, 24
 }
 .site-foot a { color: var(--muted); font-weight: 600; text-decoration: none; }
 .site-foot a:hover { color: var(--accent); text-decoration: underline; }
+/* The tip page is the one link in the footer that is easy to miss; give it a button shape everywhere. */
+.site-foot a[href*="support"] {
+  padding: 4px 11px; border-radius: 999px; background: var(--accent); color: #fff; text-decoration: none;
+}
+.site-foot a[href*="support"]:hover { background: #2b36d9; color: #fff; text-decoration: none; }
+
+/* The shelf ends in a support card, built from the Support page's tip list, so the ways to tip are on the front page. */
+.tips-cta {
+  display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; justify-content: space-between;
+  margin-top: 44px; padding: 22px 24px; border-radius: 20px;
+  background: linear-gradient(135deg, #ffffff 0%, #efe9ff 100%);
+  border: 1.5px solid var(--line); box-shadow: 0 14px 30px rgba(26, 24, 56, 0.08);
+}
+.tips-cta-copy { max-width: 56ch; }
+.tips-cta-kicker {
+  margin: 0 0 5px; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--accent); font-weight: 800;
+}
+.tips-cta-title { margin: 0; font-weight: 700; line-height: 1.45; }
+.tips-cta-note { margin: 6px 0 0; color: var(--muted); font-size: 0.85rem; }
+.tips-cta-note a { color: var(--accent); font-weight: 600; }
+.tips-cta-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.tips-cta-links a {
+  display: inline-block; padding: 10px 16px; border-radius: 999px; background: var(--accent); color: #fff;
+  font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+.tips-cta-links a:hover { background: #2b36d9; }
+.tips-cta-links a + a { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
+.tips-cta-links a + a:hover { border-color: var(--accent); color: var(--accent); background: #fff; }
 
 @media (max-width: 560px) {
   .wrap { padding: 32px 18px 48px; }
@@ -104,4 +134,7 @@ a.thumb:hover { transform: translateY(-4px); box-shadow: 0 24px 46px rgba(26, 24
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
     font-size: 0.7rem;
   }
+  .tips-cta { margin-top: 32px; padding: 18px; }
+  .tips-cta-links { width: 100%; }
+  .tips-cta-links a { flex: 1 1 auto; text-align: center; }
 }

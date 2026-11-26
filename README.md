@@ -292,8 +292,13 @@ Coffee page today).
 
 `/support.html` (`src/support.ts`) lists the ways to tip: Ko-fi, Buy Me a Coffee, Liberapay and GitHub Sponsors are
 pre-wired as plain links. Only tips with a URL are listed — paste each account's URL into the `TIPS` list in
-`src/support.ts` and its card appears; until then the page says no tip links are live. Nothing there needs a server,
-and the arcade stays free and accountless.
+`src/tips.ts` and its card appears; until then the page says no tip links are live. Nothing there needs a server, and
+the arcade stays free and accountless.
+
+The same list makes tipping visible without leaving the games: the shelf closes with a support card (`#tipsCta`, filled
+by `src/hub.ts`) whose buttons go straight to each live tip page, its masthead carries a filled *♥ Support MarbleCut*
+button, and the Support link in every footer is a filled pill instead of one more grey link. Add a tip to `src/tips.ts`
+and it appears in all of those at once.
 
 ## Customisation
 

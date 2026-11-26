@@ -96,6 +96,11 @@ progress { width: min(420px, 80%); accent-color: var(--accent); }
 }
 .stage .site-foot a { color: #c9c7f0; font-weight: 600; text-decoration: none; }
 .stage .site-foot a:hover { color: #fff; text-decoration: underline; }
+/* A clip is the moment someone might tip, so the tip link keeps the button shape from the light pages here too. */
+.stage .site-foot a[href*="support"] {
+  padding: 5px 13px; border-radius: 999px; background: var(--accent); color: #fff;
+}
+.stage .site-foot a[href*="support"]:hover { background: #4b57ff; color: #fff; text-decoration: none; }
 
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
 
