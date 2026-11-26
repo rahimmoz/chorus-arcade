@@ -79,8 +79,6 @@ progress { width: min(420px, 80%); accent-color: var(--accent); }
   .stagebar .actions { flex-wrap: wrap; justify-content: center; }
   .stagebar #status { font-size: 0.82rem; line-height: 1.35; max-width: 46ch; }
   .stagebar progress { width: min(420px, 100%); }
-  /* Five short links share one line on a phone, above the fixed action bar. */
-  .stage .site-foot { gap: 6px 11px; font-size: 0.78rem; }
   /* A phone-width column used to be as wide as the racer row's fixed pieces, which pushed the whole page sideways. */
   .app, .controls, .stage { min-width: 0; }
   /* Wrap the racer row instead of squeezing the name to a few characters beside two chips: the name gets a line,
@@ -93,8 +91,8 @@ progress { width: min(420px, 80%); accent-color: var(--accent); }
 /* Under the action bar, inside the dark stage column: the way to the donation page and the legal pages from every game.
    It lives here rather than under the whole grid because the stage is sticky and would otherwise paint over it. */
 .stage .site-foot {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; align-items: center;
-  margin: 0; color: #8f8dbb; font-size: 0.82rem;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; align-items: center;
+  margin: 0; color: #8f8dbb; font-size: 0.8rem;
 }
 .stage .site-foot a { color: #c9c7f0; font-weight: 600; text-decoration: none; }
 .stage .site-foot a:hover { color: #fff; text-decoration: underline; }

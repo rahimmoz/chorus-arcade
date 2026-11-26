@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="./favicon.svg" data-page="favicon.svg" type="image/svg+xml" />
   <title>Page not found — MarbleCut</title>
   <meta name="theme-color" content="#e9e7f4" />
   <meta name="description" content="That page is not in the arcade. Every MarbleCut game is one click away." />
@@ -14,39 +14,84 @@
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="Page not found — MarbleCut" />
   <meta name="twitter:description" content="That page is not in the arcade. Every MarbleCut game is one click away." />
+  <!--
+    Self-contained on purpose. GitHub Pages answers a missing URL with this file but keeps the URL, so relative asset
+    and link paths would resolve against a folder that does not exist. The style below is inline and the script finds the
+    arcade's root before pointing the links at it.
+  -->
+  <style>
+    :root { --paper: #e9e7f4; --ink: #1a1838; --muted: #66638a; --line: #d5d2e8; --accent: #3a46ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Bricolage Grotesque Variable", system-ui, sans-serif; }
+    .wrap { max-width: 68ch; margin: 0 auto; padding: 56px 28px 72px; }
+    .back { display: inline-block; margin-bottom: 22px; color: var(--muted); font-weight: 600; font-size: 0.9rem; text-decoration: none; }
+    .back:hover { color: var(--accent); }
+    h1 { font-size: clamp(2.1rem, 4vw, 2.9rem); line-height: 1.05; margin: 0 0 10px; font-weight: 800; letter-spacing: -0.03em; }
+    .lede { margin: 0; color: var(--muted); line-height: 1.5; }
+    h2 { margin: 34px 0 8px; font-size: 1.12rem; }
+    p { margin: 0 0 12px; color: #3b3860; line-height: 1.6; }
+    ul { margin: 0 0 12px; padding-left: 20px; }
+    li { margin-bottom: 6px; color: #3b3860; line-height: 1.6; }
+    a { color: var(--accent); font-weight: 600; }
+    .site-foot {
+      display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center;
+      margin-top: 48px; padding-top: 18px; border-top: 1.5px solid var(--line);
+      color: var(--muted); font-size: 0.85rem;
+    }
+    .site-foot a { color: var(--muted); font-weight: 600; text-decoration: none; }
+    .site-foot a:hover { color: var(--accent); text-decoration: underline; }
+  </style>
 </head>
 <body>
-  <div class="wrap legal">
+  <div class="wrap">
     <a class="back" href="./">← MarbleCut Arcade</a>
-    <header class="masthead">
-      <h1>That page isn't in the arcade</h1>
-      <p>The link may be old, or the page may have moved. Everything is one click away:</p>
-    </header>
+    <h1>That page isn't in the arcade</h1>
+    <p class="lede">The link may be old, or the page may have moved. Everything is one click away:</p>
 
     <h2>Games</h2>
     <ul>
-      <li><a href="./race.html">Marble Race</a> — marbles race a course; whoever leads sings.</li>
-      <li><a href="./onbeat.html">Onbeat</a> — a one-button runner charted from the song.</li>
-      <li><a href="./clash.html">Mic Clash</a> — a ring of orbs, weapons on the beat, the mic as the prize.</li>
-      <li><a href="./hotmic.html">Hot Mic</a> — musical chairs with a mic.</li>
-      <li><a href="./rush.html">Rush</a> — a bullet-heaven arena where everything spawns on the beat.</li>
+      <li><a data-page="race.html" href="./">Marble Race</a> — marbles race a course; whoever leads sings.</li>
+      <li><a data-page="onbeat.html" href="./">Onbeat</a> — a one-button runner charted from the song.</li>
+      <li><a data-page="clash.html" href="./">Mic Clash</a> — a ring of orbs, weapons on the beat, the mic as the prize.</li>
+      <li><a data-page="hotmic.html" href="./">Hot Mic</a> — musical chairs with a mic.</li>
+      <li><a data-page="rush.html" href="./">Rush</a> — a bullet-heaven arena where everything spawns on the beat.</li>
     </ul>
 
     <h2>Elsewhere</h2>
     <ul>
-      <li><a href="./">The whole shelf</a></li>
-      <li><a href="./support.html">Support MarbleCut</a></li>
-      <li><a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a></li>
+      <li><a data-page="" href="./">The whole shelf</a></li>
+      <li><a data-page="support.html" href="./">Support MarbleCut</a></li>
+      <li><a data-page="privacy.html" href="./">Privacy</a> · <a data-page="terms.html" href="./">Terms</a></li>
     </ul>
 
     <footer class="site-foot">
-      <span>MarbleCut</span>
-      <a href="./">All games</a>
-      <a href="./support.html">Support</a>
-      <a href="./privacy.html">Privacy</a>
-      <a href="./terms.html">Terms</a>
+      <a data-page="" href="./">All games</a>
+      <a data-page="support.html" href="./">Support</a>
+      <a data-page="privacy.html" href="./">Privacy</a>
+      <a data-page="terms.html" href="./">Terms</a>
     </footer>
   </div>
-  <script type="module" src="/src/legal.ts"></script>
+  <script>
+    // GitHub Pages serves this file for a missing URL and leaves the address as the visitor typed it, so './support.html'
+    // would point inside a folder that does not exist. Probe upwards for a file the arcade always ships, and only then
+    // rewrite the links; without a match they keep their harmless './' fallback.
+    (function () {
+      var links = Array.prototype.slice.call(document.querySelectorAll('a[data-page], link[data-page]'));
+      var segments = location.pathname.split('/').filter(Boolean);
+      function use(base) {
+        links.forEach(function (link) { link.setAttribute('href', base + link.getAttribute('data-page')); });
+      }
+      function probe(up) {
+        var base = '/' + segments.slice(0, up).join('/') + (up ? '/' : '');
+        var request = new XMLHttpRequest();
+        function retry() { if (up > 0) probe(up - 1); }
+        request.open('HEAD', base + 'favicon.svg');
+        request.onload = function () { if (request.status < 400) use(base); else retry(); };
+        request.onerror = retry;
+        request.send();
+      }
+      probe(segments.length);
+    })();
+  </script>
 </body>
 </html>

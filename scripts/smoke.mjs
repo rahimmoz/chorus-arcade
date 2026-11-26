@@ -1,7 +1,10 @@
 // Headless smoke: the shelf and every game must load with no console error and no 4xx/5xx, and each game must build a
 // preview from a song. Runs the real pages in headless Chrome (or Edge), the same way a player would.
+import { readFile } from 'node:fs/promises';
+import { createServer as createHttpServer } from 'node:http';
+import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { createServer } from 'vite';
+import { build, createServer } from 'vite';
 import { checkSupportPage } from './supportpage.mjs';
 
 let server;
@@ -124,6 +127,77 @@ try {
       check(legalErrors.length === 0, legalErrors.join('\n'));
       await legalPage.close();
       log.push(`${legal}: loaded, share tags, links back`);
+    }
+
+    // GitHub Pages answers a missing URL with 404.html but leaves the address as the visitor typed it, so './support.html'
+    // resolves inside a folder that does not exist. The dev server cannot show that, so build the site and serve dist/
+    // the way Pages does — the built 404 at a depth no page here is written for — and require it to reach the arcade.
+    {
+      await build({ logLevel: 'error' });
+      const dist = join(process.cwd(), 'dist');
+      const notFoundHtml = await readFile(join(dist, '404.html'), 'utf8');
+      check(!notFoundHtml.includes('/assets/'), 'the built 404.html points at a hashed asset (/assets/…), which resolves inside the missing folder');
+      check(!/type\s*=\s*["']module["']/.test(notFoundHtml), 'the built 404.html loads a module script, which resolves inside the missing folder');
+
+      const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+      const mock = createHttpServer(async (request, response) => {
+        const pathname = decodeURIComponent((request.url ?? '/').split('?')[0]);
+        const prefix = '/arcade/';
+        if (!pathname.startsWith(prefix)) { response.writeHead(404, { 'content-type': 'text/plain' }); response.end('outside the arcade'); return; }
+        const file = join(dist, pathname.endsWith('/') ? `${pathname.slice(prefix.length)}index.html` : pathname.slice(prefix.length));
+        let body;
+        try {
+          body = await readFile(file);
+          response.writeHead(200, { 'content-type': types[/\.[a-z0-9]+$/i.exec(file)?.[0] ?? ''] ?? 'application/octet-stream' });
+        } catch {
+          body = await readFile(join(dist, '404.html'));
+          response.writeHead(404, { 'content-type': 'text/html; charset=utf-8' });
+        }
+        response.end(request.method === 'HEAD' ? undefined : body);
+      });
+      await new Promise((resolve, reject) => {
+        mock.once('error', reject);
+        mock.listen(0, '127.0.0.1', () => resolve());
+      });
+      const origin = `http://127.0.0.1:${mock.address().port}`;
+
+      try {
+        const page = await browser.newPage();
+        const misses = [];
+        page.on('response', (res) => { if (res.status() === 404) misses.push(new URL(res.url()).pathname); });
+        const missing = '/arcade/deep/missing/page';
+        const arrival = await page.goto(origin + missing, { waitUntil: 'load', timeout: 30000 });
+        check(arrival?.status() === 404, `GitHub Pages would answer 404 here; this server answered ${arrival?.status()}`);
+        // The page finds its root with a few HEAD requests, so wait for that before reading the hrefs; if it never
+        // resolves, the assertions below say why instead of this wait timing out with no useful message.
+        await page.waitForFunction(() => document.querySelector('link[rel="icon"]')?.href.startsWith(`${location.origin}/arcade/`), undefined, { timeout: 5000 }).catch(() => {});
+        const landed = await page.evaluate(() => {
+          const icon = document.querySelector('link[rel="icon"]');
+          return {
+            links: [...document.querySelectorAll('a[data-page]')].map((a) => new URL(a.href).pathname),
+            icon: icon ? new URL(icon.href).pathname : '',
+            title: document.title,
+            painted: getComputedStyle(document.body).backgroundColor,
+          };
+        });
+        await page.close();
+        check(landed.title.includes('not found'), `the 404 did not render its own page (title "${landed.title}")`);
+        check(landed.painted !== 'rgba(0, 0, 0, 0)' && landed.painted !== 'rgb(255, 255, 255)', `the 404 lost its own styles (body was ${landed.painted})`);
+        check(landed.links.length >= 5, `the 404 offers only ${landed.links.length} way(s) onward`);
+        const lost = landed.links.filter((href) => !href.startsWith('/arcade/'));
+        check(lost.length === 0, `from a sub-path the 404 links point inside the missing folder: ${lost.join(', ')}`);
+        check(landed.icon.startsWith('/arcade/'), `the 404 icon resolves to ${landed.icon || 'nothing'}, not the arcade`);
+        for (const href of new Set([...landed.links, landed.icon])) {
+          const answer = await fetch(origin + href, { method: 'HEAD' });
+          check(answer.ok, `the 404 links to ${href}, which answers ${answer.status}`);
+        }
+        // Only the probe's own guesses (a favicon in a folder that does not exist) may miss; nothing else should be asked for.
+        const stray = misses.filter((pathname) => pathname !== missing && !pathname.endsWith('/favicon.svg'));
+        check(stray.length === 0, `from a sub-path the 404 asked for ${stray.join(', ')}, which the site does not have`);
+        log.push(`404 at a sub-path: ${landed.links.length} links and the icon stay inside /arcade/, ${misses.length} probe(s)`);
+      } finally {
+        await new Promise((resolve) => mock.close(resolve));
+      }
     }
   }
 
@@ -275,7 +349,7 @@ try {
     log.push(`${game}: built ${SECONDS} s, ${preview.width}x${preview.height}, ${((Date.now() - started) / 1000).toFixed(1)} s${extras.join('')}; phone pass at ${phone.size}, ${phone.buttons} buttons on screen`);
   }
 
-  console.log(`smoke ok: hub + ${games.length} games, no console errors, no failed requests, previews built.\n  ${log.join('\n  ')}`);
+  console.log(`smoke ok: hub + ${games.length} games, no console errors, no failed requests, previews built, 404 survives a sub-path.\n  ${log.join('\n  ')}`);
   console.log(`  total ${((Date.now() - startedAll) / 1000).toFixed(1)} s`);
 } catch (e) {
   code = 1;

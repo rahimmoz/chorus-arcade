@@ -88,7 +88,9 @@ baked, so a non-default floor is covered in the browser and not only in the head
 own pass: the shelf must link to it, and every tip it lists must be a real `https` link — with none configured, its
 empty note has to stand in. Each
 game then gets a 390 px phone pass: the build buttons must be on screen and clickable at the top of the page, and the
-page must not scroll sideways. It needs no song or login.
+page must not scroll sideways. Last, it builds `dist/` and serves it under `/arcade/` the way Pages serves a project
+site: the built `404.html`, opened at `/arcade/deep/missing/page`, must reference no `/assets/…` path and no module
+script, and every one of its links and its icon must resolve inside that root and answer. It needs no song or login.
 
 Every game bakes a **recording** (`src/recording.ts`): each racer's position per frame, who is singing on each frame,
 and the winner. The mixer, the renderer and the exporters only need that, so a new game is rules plus a renderer —
@@ -275,9 +277,12 @@ Every page carries a footer linking the shelf, the support page, `privacy.html` 
 on a shared `race.html` or `rush.html` can still find the tip page and the small print. `privacy.html` says what stays on
 the device (songs, clips, and the IndexedDB/localStorage library) and names the third parties the features contact;
 `terms.html` covers content rights, the no-warranty export and exactly what a tip does and does not buy; `404.html`
-turns a stale link into a list of games instead of GitHub's default page, and `public/favicon.svg` is the tab icon. The
+turns a stale link into a list of games instead of GitHub's default page, and `public/favicon.svg` is the tab icon.
+`404.html` is deliberately self-contained — inline style, no module script — because GitHub Pages answers a missing URL
+with that file while keeping the URL, where a relative `./assets/...` path would resolve inside a folder that does not
+exist; a few lines of inline script walk up the path until the arcade answers and then point the links at it. The
 smoke test loads all three and fails if any of them 404s or loses a way back, and fails if a page's footer drops the
-support link.
+support link; it also serves the built 404 from a sub-path, which is where the relative links would break.
 
 These are plain-language pages written for this site, not legal advice: have a lawyer read them before you rely on them,
 and replace the contact line in each with whichever address you actually want to publish (both point at the Buy Me a
