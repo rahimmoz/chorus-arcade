@@ -49,6 +49,24 @@ try {
     if (!ok) throw new Error(message);
   };
 
+  /**
+   * A page meant to be shared has to carry its preview tags. Nothing in the dev server or the build enforces them, so
+   * without this a new page would ship as a bare link, which no other check here would notice.
+   */
+  const checkPreviewTags = async (page, label) => {
+    const tags = await page.evaluate(() => ({
+      ogTitle: document.querySelector('meta[property="og:title"]')?.getAttribute('content')?.trim() ?? '',
+      card: document.querySelector('meta[name="twitter:card"]')?.getAttribute('content')?.trim() ?? '',
+      theme: document.querySelector('meta[name="theme-color"]')?.getAttribute('content')?.trim() ?? '',
+    }));
+    const missing = [
+      ['og:title', tags.ogTitle],
+      ['twitter:card', tags.card],
+      ['theme-color', tags.theme],
+    ].filter(([, value]) => !value).map(([name]) => name);
+    check(missing.length === 0, `${label}: missing share-preview tags (${missing.join(', ')})`);
+  };
+
   // The shelf is the list of games: whatever cards the hub renders is what this test covers, so a new game in
   // src/games.ts is picked up without editing this file.
   const games = [];
@@ -62,6 +80,7 @@ try {
       name: a.querySelector('.name')?.textContent?.trim() ?? '',
     })));
     const supportHref = await page.evaluate(() => document.querySelector('a.support-link')?.getAttribute('href') ?? '');
+    await checkPreviewTags(page, 'hub');
     await page.close();
     check(errors.length === 0, errors.join('\n'));
     check(cards.length > 0, 'the shelf has no game cards');
@@ -81,6 +100,7 @@ try {
     const supportErrors = watch(support, 'support');
     await support.goto(new URL(supportHref, hub).href, { waitUntil: 'load', timeout: 30000 });
     check(supportHref.endsWith('support.html'), `the shelf does not link to the Support page (${supportHref})`);
+    await checkPreviewTags(support, 'support');
     const tips = await checkSupportPage(support, check);
     check(supportErrors.length === 0, supportErrors.join('\n'));
     await support.close();
@@ -127,6 +147,7 @@ try {
     const errors = watch(page, game);
     const started = Date.now();
     await page.goto(href, { waitUntil: 'load', timeout: 30000 });
+    await checkPreviewTags(page, game);
     await loadSong(page, SECONDS);
     await buildClip(page);
     const extras = [];

@@ -72,7 +72,8 @@ it renders (`src/hub.ts`), so adding a game is one entry plus its page; the page
 `npm run smoketest` is the quick guard over the whole arcade: it starts Vite, opens the shelf and then every game its
 cards link to — a new card is covered without editing the test — in headless Chrome (or Edge). It fails on any console
 error, page error or 4xx/5xx response, then loads a short click track into each game and builds it, checking that the
-build finishes and the 1080×1920 preview is a real picture. Onbeat then builds a second, 30-second level in the
+build finishes and the 1080×1920 preview is a real picture. Every page it opens — shelf, support and each game — must
+also carry `og:title`, `twitter:card` and a `theme-color`, so a new page cannot ship as a bare link. Onbeat then builds a second, 30-second level in the
 Portals & flight style and waits for the page to draw a ship frame, because the short clip never reaches one. Mic
 Clash rebuilds on **The pit** and Rush on the **pulse grid**, and each status line has to name the variant that was
 baked, so a non-default floor is covered in the browser and not only in the headless suites. The **Support** page gets its
