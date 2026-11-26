@@ -122,9 +122,9 @@ const MARKUP = `
       <button type="button" class="ghost" id="archiveOpen">Search royalty-free</button>
     </div>
     <p class="hint">Tab capture records the clip length from a shared Chrome tab in real time: share the tab's audio and
-      start the song. DRM players such as Spotify Web may share silence. The local helper needs <code>yt-dlp</code>
-      installed and <code>npm run audio-helper</code> running. Royalty-free search uses Internet Archive; check each
-      item's licence before publishing.</p>
+      start the song. DRM players such as Spotify Web may share silence. <span id="helperHint">The local helper needs
+      <code>yt-dlp</code> installed and <code>npm run audio-helper</code> running.</span> Royalty-free search uses
+      Internet Archive; check each item's licence before publishing.</p>
     <p class="hint" id="backupStatus" role="status"></p>
   </details>
   <canvas id="wave" width="800" height="96" aria-label="Waveform. Click to move the clip start."></canvas>
@@ -324,6 +324,12 @@ export class GamePanel {
 
     opts.options?.(this.q('gameOptions'));
     this.bind();
+    // The yt-dlp helper listens only on loopback and answers only local origins, so a hosted page hides the way in
+    // rather than offering a button that cannot work there.
+    if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+      this.q<HTMLElement>('helperLoad').hidden = true;
+      this.q<HTMLElement>('helperHint').hidden = true;
+    }
     this.renderRacers();
     this.ready = this.restore();
   }
