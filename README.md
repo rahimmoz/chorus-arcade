@@ -45,7 +45,7 @@ export never reaches its done status with a full progress bar, so the lazy split
 live somewhere unusual) and the whole gate takes about a minute. That pass also builds the site, serves `dist/` and
 checks that no built page references or fetches the encoder chunk, so the production half of the split is covered too.
 The Firefox and WebKit passes are separate (`npm run lazyexport:firefox`, `npm run lazyexport:webkit`) because they need
-those browsers and those passes run outside Chrome. The other browser checks (`smoketest`, `exporttest`,
+those browsers and those passes run outside Chrome; the Pages workflow runs both on every push, so they cannot rot. The other browser checks (`smoketest`, `exporttest`,
 `buildcheck`, `catchsoundcheck`) stay separate because they are the slow ones; `simtest` and `buildtest` are
 calibration loggers that print timings rather than assert, so they are not a gate.
 
@@ -243,7 +243,8 @@ grid's telegraphs and blasts, determinism, pressure scaling and rigging headless
 
 The build is static, so any static host works, and `base: './'` means the same `dist/` runs at a project page
 (`https://you.github.io/marblecut/`) or on a custom domain. The repo ships a GitHub Pages workflow:
-`.github/workflows/deploy.yml` runs `npm test` and `npm run build` on every push to `main`, then publishes `dist/`.
+`.github/workflows/deploy.yml` runs `npm test`, the Firefox and WebKit export passes and `npm run build` on every push
+to `main`, then publishes `dist/`.
 
 1. Push the repo to GitHub, then set Settings → Pages → Source to **GitHub Actions**.
 2. The first push runs the gate (the runner image has Chrome) and publishes the site.

@@ -17,7 +17,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      # Firefox and WebKit are not part of `npm test` (the gate stays Chrome-only), so they run here on every push:
+      # installing the engines is what keeps those two passes from rotting unnoticed.
+      - run: npx playwright-core install --with-deps firefox webkit
       - run: npm test
+      - run: npm run lazyexport:firefox
+      - run: npm run lazyexport:webkit
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
