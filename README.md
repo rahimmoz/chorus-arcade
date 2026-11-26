@@ -269,6 +269,20 @@ you ship an image:
 <meta name="twitter:card" content="summary_large_image" />
 ```
 
+### For visitors
+
+Every page carries a footer linking the shelf, the support page, `privacy.html` and `terms.html`, so someone who arrives
+on a shared `race.html` or `rush.html` can still find the tip page and the small print. `privacy.html` says what stays on
+the device (songs, clips, and the IndexedDB/localStorage library) and names the third parties the features contact;
+`terms.html` covers content rights, the no-warranty export and exactly what a tip does and does not buy; `404.html`
+turns a stale link into a list of games instead of GitHub's default page, and `public/favicon.svg` is the tab icon. The
+smoke test loads all three and fails if any of them 404s or loses a way back, and fails if a page's footer drops the
+support link.
+
+These are plain-language pages written for this site, not legal advice: have a lawyer read them before you rely on them,
+and replace the contact line in each with whichever address you actually want to publish (both point at the Buy Me a
+Coffee page today).
+
 ### Support page
 
 `/support.html` (`src/support.ts`) lists the ways to tip: Ko-fi, Buy Me a Coffee, Liberapay and GitHub Sponsors are

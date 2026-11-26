@@ -1,0 +1,15 @@
+/* A readable measure, centred in the shelf's container instead of hugging its left edge. */
+.legal { max-width: 68ch; margin-left: auto; margin-right: auto; }
+.legal .back {
+  display: inline-block; margin-bottom: 22px; color: var(--muted); font-weight: 600;
+  font-size: 0.9rem; text-decoration: none;
+}
+.legal .back:hover { color: var(--accent); }
+.legal .masthead h1 { font-size: clamp(2.1rem, 4vw, 2.9rem); }
+.legal .masthead .updated { margin-top: 10px; color: var(--muted); font-size: 0.85rem; }
+.legal h2 { margin: 34px 0 8px; font-size: 1.12rem; }
+.legal p { margin: 0 0 12px; max-width: 72ch; color: #3b3860; line-height: 1.6; }
+.legal ul { margin: 0 0 12px; padding-left: 20px; max-width: 72ch; }
+.legal li { margin-bottom: 6px; color: #3b3860; line-height: 1.6; }
+.legal a { color: var(--accent); font-weight: 600; }
+.legal code { font-size: 0.88em; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }

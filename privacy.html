@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <title>Privacy — MarbleCut</title>
+  <meta name="theme-color" content="#e9e7f4" />
+  <meta name="description" content="MarbleCut keeps your songs and videos on your device: no accounts, no uploads, no analytics." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="MarbleCut Arcade" />
+  <meta property="og:title" content="Privacy — MarbleCut" />
+  <meta property="og:description" content="MarbleCut keeps your songs and videos on your device: no accounts, no uploads, no analytics." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Privacy — MarbleCut" />
+  <meta name="twitter:description" content="MarbleCut keeps your songs and videos on your device: no accounts, no uploads, no analytics." />
+</head>
+<body>
+  <div class="wrap legal">
+    <a class="back" href="./">← MarbleCut Arcade</a>
+    <header class="masthead">
+      <h1>Privacy</h1>
+      <p class="updated">Last updated 26 November 2026.</p>
+    </header>
+
+    <h2>The short version</h2>
+    <p>MarbleCut has no accounts, no sign-in, no analytics and no advertising. Songs you load, clips you build and videos
+      you export never leave your browser, and there is no server of ours that could hold them. The only things stored
+      are the ones that let the arcade remember your work between visits.</p>
+
+    <h2>What stays on your device</h2>
+    <ul>
+      <li><strong>Your song and your clip.</strong> Audio is decoded in memory, the video is encoded in your browser, and the
+        download comes straight from the page.</li>
+      <li><strong>Your library.</strong> Characters, songs and presets live in your browser's IndexedDB and localStorage so
+        they are still there next time. That store is never transmitted. Clearing site data for this site deletes it.</li>
+      <li><strong>Your settings.</strong> The last options you picked are kept the same way.</li>
+    </ul>
+
+    <h2>Requests the page makes to other services</h2>
+    <p>Some features ask a third party, from your browser, and only when you use them. Those services see your IP address,
+      the request and your browser's user agent, and they handle it under their own privacy policies:</p>
+    <ul>
+      <li><strong>Song search</strong> — the iTunes Search API (<code>itunes.apple.com</code>), with 30-second previews
+        served from Apple's audio CDN.</li>
+      <li><strong>YouTube and Spotify links</strong> — their oEmbed endpoints for the page title, and
+        <code>i.ytimg.com</code> for the video thumbnail.</li>
+      <li><strong>Lyrics timing</strong> — <code>lrclib.net</code>.</li>
+      <li><strong>Royalty-free search</strong> — <code>archive.org</code>, including the audio you preview from there.</li>
+    </ul>
+    <p>If you never use those features, no request goes to those services. None of them ever receive your song or your
+      clip.</p>
+
+    <h2>Hosting</h2>
+    <p>The site is a set of static files served by GitHub Pages. Like any host, GitHub logs the requests it serves — IP
+      address, time, user agent — to deliver them and protect the service, under GitHub's own privacy statement.</p>
+
+    <h2>Tips</h2>
+    <p>The <a href="./support.html">support page</a> links to Ko-fi and Buy Me a Coffee. Those are separate services: when
+      you open one you leave MarbleCut, and anything you give them — including payment details — goes to them, not to this
+      site. I never see your card number, your address or your email.</p>
+
+    <h2>Children</h2>
+    <p>The arcade is not directed at children and there is nothing to sign up for. If you are younger than the age at
+      which you can agree to online services where you live, use it with a parent or guardian, and do not send money.</p>
+
+    <h2>Changes and contact</h2>
+    <p>When this notice changes, the date above changes with it. Questions about privacy: message the
+      <a href="https://buymeacoffee.com/marblecut" rel="noopener" target="_blank">Buy Me a Coffee page</a>.</p>
+
+    <footer class="site-foot">
+      <span>MarbleCut</span>
+      <a href="./">All games</a>
+      <a href="./support.html">Support</a>
+      <a href="./privacy.html">Privacy</a>
+      <a href="./terms.html">Terms</a>
+    </footer>
+  </div>
+  <script type="module" src="/src/legal.ts"></script>
+</body>
+</html>

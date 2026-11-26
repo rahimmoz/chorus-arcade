@@ -8,8 +8,8 @@ export default defineConfig({
     target: 'es2022',
     rollupOptions: {
       input: {
-        shelf: 'index.html', support: 'support.html', race: 'race.html', onbeat: 'onbeat.html', clash: 'clash.html',
-        hotmic: 'hotmic.html', rush: 'rush.html',
+        shelf: 'index.html', support: 'support.html', privacy: 'privacy.html', terms: 'terms.html', notFound: '404.html',
+        race: 'race.html', onbeat: 'onbeat.html', clash: 'clash.html', hotmic: 'hotmic.html', rush: 'rush.html',
       },
     },
   },

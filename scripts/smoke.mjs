@@ -80,6 +80,7 @@ try {
       name: a.querySelector('.name')?.textContent?.trim() ?? '',
     })));
     const supportHref = await page.evaluate(() => document.querySelector('a.support-link')?.getAttribute('href') ?? '');
+    const footerHrefs = await page.evaluate(() => [...document.querySelectorAll('.site-foot a')].map((a) => a.getAttribute('href') ?? ''));
     await checkPreviewTags(page, 'hub');
     await page.close();
     check(errors.length === 0, errors.join('\n'));
@@ -91,6 +92,10 @@ try {
       check(url.origin === hub.origin, `the shelf card "${card.name || card.href}" leaves the arcade (${url.href})`);
       const label = url.pathname.replace(/^\//, '').replace(/\.html$/i, '') || 'game';
       if (!games.some((g) => g.href === url.href)) games.push({ href: url.href, label });
+    }
+    // The donation page and the small print have to be reachable from the shelf itself, not only from a game's footer.
+    for (const wanted of ['support.html', 'privacy.html', 'terms.html']) {
+      check(footerHrefs.some((href) => href.endsWith(wanted)), `the shelf footer does not link to ${wanted}`);
     }
     log.push(`hub: ${games.length} games on the shelf`);
 
@@ -105,6 +110,21 @@ try {
     check(supportErrors.length === 0, supportErrors.join('\n'));
     await support.close();
     log.push(`support: ${tips.cards.length} tip link(s)${tips.empty ? ', empty note shown' : ''}`);
+
+    // The legal pages and the 404 are where a stale shared link or a curious visitor lands: load them, so they cannot
+    // 404, and require each to lead back into the arcade.
+    for (const legal of ['privacy.html', 'terms.html', '404.html']) {
+      const legalPage = await browser.newPage();
+      const legalErrors = watch(legalPage, legal);
+      await legalPage.goto(new URL(legal, hub).href, { waitUntil: 'load', timeout: 30000 });
+      await checkPreviewTags(legalPage, legal);
+      const back = await legalPage.evaluate(() => [...document.querySelectorAll('a')]
+        .some((a) => ['/', './', './index.html'].includes(a.getAttribute('href') ?? '')));
+      check(back, `${legal}: no way back to the arcade`);
+      check(legalErrors.length === 0, legalErrors.join('\n'));
+      await legalPage.close();
+      log.push(`${legal}: loaded, share tags, links back`);
+    }
   }
 
   /** Loads a click track of `seconds` into a page, the way a player drops a song on the picker. */
@@ -148,6 +168,10 @@ try {
     const started = Date.now();
     await page.goto(href, { waitUntil: 'load', timeout: 30000 });
     await checkPreviewTags(page, game);
+    // A visitor who arrives on a shared game link must still find the tip page from that page.
+    const gameSupport = await page.evaluate(() => [...document.querySelectorAll('.site-foot a')]
+      .some((a) => (a.getAttribute('href') ?? '').includes('support.html')));
+    check(gameSupport, `${game}: the footer has no Support link`);
     await loadSong(page, SECONDS);
     await buildClip(page);
     const extras = [];
