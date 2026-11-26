@@ -26,6 +26,7 @@ npm run build      # type-check + production build into dist/
 npm run smoketest # headless Chrome/Edge: every page loads clean, and each game builds a preview
 npm run lazyexport # headless: the encoder loads only at Export (live and built), and the export finishes
 npm run lazyexport:firefox # the same pass in Playwright's Firefox, where Export records WebM in real time
+npm run lazyexport:webkit # the same pass in Playwright's WebKit, whose build here cannot export at all
 npm run exporttest # headless Chrome/Edge: export MP4 + WebM, plus a real Rush clip checked against its preview
 npm run buildcheck # headless: worker vs main determinism, progress and cancel
 npm run catchsoundcheck # headless: unticked Catch sound leaves no duck or scratch
@@ -43,8 +44,8 @@ fails if any game page fetched the encoder, if the encoder chunk was fetched at 
 export never reaches its done status with a full progress bar, so the lazy split cannot quietly regress. It needs Chrome or Edge (set `CHROME_PATH` if they
 live somewhere unusual) and the whole gate takes about a minute. That pass also builds the site, serves `dist/` and
 checks that no built page references or fetches the encoder chunk, so the production half of the split is covered too.
-The Firefox pass is separate (`npm run lazyexport:firefox`) because it needs that browser and records the clip in real
-time. The other browser checks (`smoketest`, `exporttest`,
+The Firefox and WebKit passes are separate (`npm run lazyexport:firefox`, `npm run lazyexport:webkit`) because they need
+those browsers and those passes run outside Chrome. The other browser checks (`smoketest`, `exporttest`,
 `buildcheck`, `catchsoundcheck`) stay separate because they are the slow ones; `simtest` and `buildtest` are
 calibration loggers that print timings rather than assert, so they are not a gate.
 
@@ -60,6 +61,13 @@ visible while it records — current Firefox ships WebCodecs too, so the fallbac
 fetches it) with WebCodecs removed, so the fallback — Firefox's own MediaRecorder, canvas capture and WebAudio — is
 exercised in a second engine instead of only as a branch inside Chrome. It asserts that the button offers **Export
 WebM** there and that the export really produces a WebM.
+
+`npm run lazyexport:webkit` runs the same pass in Playwright's WebKit, Safari's engine (`npx playwright-core install
+webkit`). That build reports a Safari 27 user agent but ships no `VideoEncoder`/`AudioEncoder`, no `MediaRecorder` and no
+`canvas.captureStream`, so the Safari export itself cannot be exercised there; the pass keeps the other promise instead —
+the Export button is disabled, the page says it cannot save video, and the encoder is never fetched. That build has no
+`AudioContext` either, so the pass does not ask it to build a clip. On a WebKit build that does ship WebCodecs the same pass expects **Export MP4** and a finished MP4, so it turns
+into the Safari export check as soon as the engine can run one.
 
 ## The arcade shelf
 
