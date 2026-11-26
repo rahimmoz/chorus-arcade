@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Marble Race — MarbleCut</title>
+</head>
+<body>
+  <div class="app">
+    <!-- The control column is the shared game panel: song, clip, title, lyrics, lineup, seed and winner. -->
+    <main class="controls" id="panel"></main>
+
+    <section class="stage">
+      <div class="phone"><canvas id="stage"></canvas></div>
+      <div class="stagebar">
+        <div class="actions">
+          <button type="button" class="primary" id="build">Build race</button>
+          <button type="button" id="cancel" hidden>Cancel</button>
+          <button type="button" id="replay" disabled>Replay</button>
+          <button type="button" id="export" disabled>Export MP4</button>
+        </div>
+        <progress id="bar" value="0" max="1" hidden></progress>
+        <p id="status" role="status">Add a song, or give a racer a voice track, to begin.</p>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

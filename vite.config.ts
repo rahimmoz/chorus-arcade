@@ -1,0 +1,16 @@
+import { defineConfig } from 'vite';
+
+// Relative base so the build works on GitHub Pages under /<repo>/ without extra config.
+// The shelf at the root, plus one page per game. A new game is a page listed here plus an entry in src/games.ts.
+export default defineConfig({
+  base: './',
+  build: {
+    target: 'es2022',
+    rollupOptions: {
+      input: {
+        shelf: 'index.html', race: 'race.html', onbeat: 'onbeat.html', clash: 'clash.html', hotmic: 'hotmic.html',
+        rush: 'rush.html',
+      },
+    },
+  },
+});

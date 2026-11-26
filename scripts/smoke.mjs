@@ -1,0 +1,229 @@
+// Headless smoke: the shelf and every game must load with no console error and no 4xx/5xx, and each game must build a
+// preview from a song. Runs the real pages in headless Chrome (or Edge), the same way a player would.
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+
+let server;
+let browser;
+let code = 0;
+try {
+  server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+  await server.listen();
+  const base = server.resolvedUrls?.local?.[0];
+  if (!base) throw new Error('Vite did not report a local development URL.');
+
+  const options = { headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] };
+  const candidates = [
+    process.env.CHROME_PATH ? { ...options, executablePath: process.env.CHROME_PATH } : null,
+    { ...options, channel: 'chrome' },
+    { ...options, channel: 'msedge' },
+  ].filter(Boolean);
+  const failures = [];
+  for (const candidate of candidates) {
+    try { browser = await chromium.launch(candidate); break; } catch (e) {
+      failures.push(`${candidate.channel ?? candidate.executablePath}: ${e instanceof Error ? e.message.split('\n')[0] : e}`);
+    }
+  }
+  if (!browser) throw new Error(`No Chrome or Edge found. Set CHROME_PATH to a Chromium binary.\n${failures.join('\n')}`);
+
+  const SECONDS = 12;
+  const log = [];
+  const startedAll = Date.now();
+  const hub = new URL('/', base);
+
+  /** Watches one page for anything the smoke test treats as a failure. */
+  const watch = (page, label) => {
+    const errors = [];
+    page.on('console', (msg) => { if (msg.type() === 'error') errors.push(`${label} console: ${msg.text()}`); });
+    page.on('pageerror', (err) => errors.push(`${label} pageerror: ${err.message}`));
+    page.on('response', (res) => {
+      // Some Chrome builds still ask for /favicon.ico; a 404 on that one path is not an app failure.
+      if (res.url().endsWith('/favicon.ico')) return;
+      if (res.status() >= 400) errors.push(`${label} http ${res.status()}: ${res.url()}`);
+    });
+    return errors;
+  };
+
+  const check = (ok, message) => {
+    if (!ok) throw new Error(message);
+  };
+
+  // The shelf is the list of games: whatever cards the hub renders is what this test covers, so a new game in
+  // src/games.ts is picked up without editing this file.
+  const games = [];
+  {
+    const page = await browser.newPage();
+    const errors = watch(page, 'hub');
+    await page.goto(hub.href, { waitUntil: 'load', timeout: 30000 });
+    await page.waitForFunction(() => document.querySelectorAll('#shelf li a.thumb').length > 0, undefined, { timeout: 15000 });
+    const cards = await page.evaluate(() => [...document.querySelectorAll('#shelf li a.thumb')].map((a) => ({
+      href: a.getAttribute('href'),
+      name: a.querySelector('.name')?.textContent?.trim() ?? '',
+    })));
+    await page.close();
+    check(errors.length === 0, errors.join('\n'));
+    check(cards.length > 0, 'the shelf has no game cards');
+    for (const card of cards) {
+      check(!!card.href, `the shelf card "${card.name}" has no link`);
+      const url = new URL(card.href, hub);
+      check(/\.html$/i.test(url.pathname), `the shelf card "${card.name || card.href}" does not link to a page (${url.href})`);
+      check(url.origin === hub.origin, `the shelf card "${card.name || card.href}" leaves the arcade (${url.href})`);
+      const label = url.pathname.replace(/^\//, '').replace(/\.html$/i, '') || 'game';
+      if (!games.some((g) => g.href === url.href)) games.push({ href: url.href, label });
+    }
+    log.push(`hub: ${games.length} games on the shelf`);
+  }
+
+  /** Loads a click track of `seconds` into a page, the way a player drops a song on the picker. */
+  const loadSong = async (page, seconds) => {
+    await page.evaluate((seconds) => {
+      const sr = 44100, n = Math.round(sr * seconds), ab = new ArrayBuffer(44 + n * 2), dv = new DataView(ab);
+      const w = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+      w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+      dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+      dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+      w(36, 'data'); dv.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, env = Math.max(0, 1 - (t % 0.5) / 0.12);
+        dv.setInt16(44 + i * 2, (Math.sin(2 * Math.PI * 120 * t) * 0.6 + Math.sin(2 * Math.PI * 7000 * t) * 0.12) * env * 32767, true);
+      }
+      const input = document.getElementById('songFile');
+      if (!input) throw new Error('the page has no song file input');
+      const dt = new DataTransfer();
+      dt.items.add(new File([ab], 'smoke.wav', { type: 'audio/wav' }));
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }, seconds);
+    await page.waitForFunction(() => (document.getElementById('songLabel')?.textContent ?? '').includes('smoke'), undefined, { timeout: 30000 });
+  };
+
+  /** Clicks Build and waits until the page has finished, or refused, that clip. */
+  const buildClip = async (page) => {
+    await page.click('#build');
+    await page.waitForFunction(() => {
+      const exportButton = document.getElementById('export');
+      const status = document.getElementById('status')?.textContent ?? '';
+      return !!(exportButton && !exportButton.disabled) || /wrong|cancel|failed|empty/i.test(status);
+    }, undefined, { timeout: 120000 });
+    await page.waitForTimeout(400);
+  };
+
+  // Every game: load a short click track, build it, and check the preview is a real 1080x1920 picture.
+  for (const { href, label: game } of games) {
+    const page = await browser.newPage();
+    const errors = watch(page, game);
+    const started = Date.now();
+    await page.goto(href, { waitUntil: 'load', timeout: 30000 });
+    await loadSong(page, SECONDS);
+    await buildClip(page);
+    const extras = [];
+    const preview = await page.evaluate(() => {
+      const canvas = document.getElementById('stage');
+      if (!canvas) return { status: 'the page has no stage canvas' };
+      const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data;
+      if (!data) return { status: 'the stage canvas cannot be read back' };
+      let min = 255, max = 0;
+      for (let i = 0; i < data.length; i += 4 * 97) {
+        const v = (data[i] + data[i + 1] + data[i + 2]) / 3;
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
+      return {
+        width: canvas.width, height: canvas.height, spread: max - min,
+        status: document.getElementById('status')?.textContent ?? '',
+        exporting: document.getElementById('export')?.disabled === false,
+      };
+    });
+    check(preview.width === 1080 && preview.height === 1920, `${game}: stage canvas is ${preview.width}x${preview.height}`);
+    check(!/wrong|cancel|failed|empty/i.test(preview.status), `${game}: ${preview.status}`);
+    check(preview.exporting, `${game}: the build did not finish (${preview.status})`);
+    check(preview.spread > 20, `${game}: the preview canvas is a flat picture`);
+
+    // Onbeat's 12 s clip never reaches a ship section, so it gets a second build: 30 s in the Portals & flight style,
+    // then this waits for the page to draw a flight frame. The stage marks the mode it drew, so seeing `ship` proves
+    // the level, the portals, the blocks and the bot's flight all made it through the worker and onto the canvas.
+    if (game === 'onbeat') {
+      await loadSong(page, 30);
+      await page.selectOption('#len', '30');
+      await page.selectOption('#style', 'flight');
+      await buildClip(page);
+      const flightStatus = await page.evaluate(() => document.getElementById('status')?.textContent ?? '');
+      check(/ship section/.test(flightStatus), `onbeat: a 30 s flight level built no ship section (${flightStatus})`);
+      check(!/wrong|cancel|failed|empty/i.test(flightStatus), `onbeat: ${flightStatus}`);
+      await page.waitForFunction(() => document.getElementById('stage')?.dataset.mode === 'ship', undefined, { timeout: 32000 });
+      const ship = await page.evaluate(() => {
+        const canvas = document.getElementById('stage');
+        const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data;
+        if (!data) return { mode: canvas.dataset.mode, spread: 0 };
+        let min = 255, max = 0;
+        for (let i = 0; i < data.length; i += 4 * 97) {
+          const v = (data[i] + data[i + 1] + data[i + 2]) / 3;
+          if (v < min) min = v;
+          if (v > max) max = v;
+        }
+        return { mode: canvas.dataset.mode, spread: max - min };
+      });
+      check(ship.mode === 'ship', `onbeat: the stage is not drawing a ship section (${ship.mode})`);
+      check(ship.spread > 20, 'onbeat: the ship frame is a flat picture');
+      extras.push(', 30 s flight pass drew a ship frame');
+    }
+
+    // The build above always uses a game's default floor, so the two games with a second one rebuild on it here: Mic
+    // Clash in The pit, Rush on the pulse grid. The status line has to name the variant that was baked, which proves the
+    // choice survived the page, the worker and the recording — not just that the select exists in the markup.
+    if (game === 'clash' || game === 'rush') {
+      const [select, value, expected] = game === 'clash'
+        ? ['#venue', 'pit', 'The pit']
+        : ['#arena', 'pulse', 'Pulse grid'];
+      await page.selectOption(select, value);
+      await buildClip(page);
+      const variantStatus = await page.evaluate(() => document.getElementById('status')?.textContent ?? '');
+      check(!/wrong|cancel|failed|empty/i.test(variantStatus), `${game}: ${variantStatus}`);
+      check(variantStatus.includes(expected), `${game}: the ${value} build did not report "${expected}" (${variantStatus})`);
+      extras.push(`, ${value} pass reported ${expected}`);
+    }
+
+    // Phone pass: at the top of a 390 px screen the build buttons must be on screen and clickable without
+    // scrolling, and nothing may push the page sideways. Both have failed here before: the action row used to sit
+    // at the bottom of the long control column, and a too-wide racer row gave the page a horizontal scrollbar.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(250);
+    const phone = await page.evaluate(() => {
+      const buttons = [...document.querySelectorAll('.actions button')].filter((b) => !b.hidden);
+      const outside = buttons.filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width === 0 || r.height === 0 || r.top < 0 || r.left < 0
+          || r.bottom > innerHeight + 0.5 || r.right > innerWidth + 0.5;
+      }).map((b) => b.textContent.trim());
+      const build = document.getElementById('build');
+      const r = build.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return {
+        size: `${innerWidth}x${innerHeight}`,
+        buttons: buttons.length,
+        outside,
+        covered: !(hit === build || build.contains(hit)),
+        sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    check(phone.buttons > 0, `${game}: the phone pass found no action buttons`);
+    check(phone.outside.length === 0, `${game}: on a ${phone.size} screen these buttons are off screen: ${phone.outside.join(', ')}`);
+    check(!phone.covered, `${game}: on a ${phone.size} screen the build button is covered by something else`);
+    check(phone.sideways <= 1, `${game}: the page scrolls ${phone.sideways} px sideways on a ${phone.size} screen`);
+
+    await page.close();
+    check(errors.length === 0, errors.join('\n'));
+    log.push(`${game}: built ${SECONDS} s, ${preview.width}x${preview.height}, ${((Date.now() - started) / 1000).toFixed(1)} s${extras.join('')}; phone pass at ${phone.size}, ${phone.buttons} buttons on screen`);
+  }
+
+  console.log(`smoke ok: hub + ${games.length} games, no console errors, no failed requests, previews built.\n  ${log.join('\n  ')}`);
+  console.log(`  total ${((Date.now() - startedAll) / 1000).toFixed(1)} s`);
+} catch (e) {
+  code = 1;
+  console.error(`smoke FAILED: ${e instanceof Error ? e.message : e}`);
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  if (server) await server.close().catch(() => {});
+}
+process.exitCode = code;

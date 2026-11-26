@@ -1,0 +1,9 @@
+node_modules
+dist
+out
+*.mp4
+.DS_Store
+stills
+
+tools/yt-dlp.exe
+tools/deno.exe
