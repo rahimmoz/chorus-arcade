@@ -1,8 +1,9 @@
-// Headless export check, in two halves. The dev half opens Rush, builds a clip and clicks Export once: the encoder
-// must not be fetched before that click, and the export must reach its done status. The production half builds the
-// site, serves dist/ and asserts that no page references the encoder chunk and that a built page does not fetch it on
-// load, so the built-chunk side of the split cannot regress either. The node suites never load a page and the smoke
-// test never presses Export, so this is the only check that can see it.
+// Headless export check, in two halves. The dev half opens every game page and fails if any of them fetches the encoder,
+// then builds a clip on Rush and clicks Export once: the encoder must not be fetched before that click, and the export
+// must reach its done status. The production half builds the site, serves dist/ and asserts that no page references the
+// encoder chunk and that a built page does not fetch it on load, so the built-chunk side of the split cannot regress
+// either. The node suites never load a page and the smoke test never presses Export, so this is the only check that can
+// see it.
 import { readdir } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { build, createServer, preview } from 'vite';
@@ -44,12 +45,30 @@ try {
     return errors;
   };
 
-  // ---------- the live page ----------
+  // ---------- every game page ----------
   dev = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
   await dev.listen();
   const devBase = dev.resolvedUrls?.local?.[0];
   if (!devBase) throw new Error('Vite did not report a local development URL.');
 
+  // Rush comes last because it carries the export half too, so a page that quietly imports the muxer is caught on any
+  // game, not only on the one that happens to be exported here.
+  const quiet = [];
+  for (const game of ['race', 'onbeat', 'clash', 'hotmic']) {
+    const other = await browser.newPage();
+    const otherErrors = watch(other, game);
+    const fetched = [];
+    other.on('request', (req) => { if (ENCODER.test(req.url())) fetched.push(req.url()); });
+    await other.goto(new URL(`${game}.html`, devBase).href, { waitUntil: 'load', timeout: 30000 });
+    await other.waitForFunction(() => !!document.getElementById('build'), undefined, { timeout: 15000 });
+    await other.waitForTimeout(250);
+    check(fetched.length === 0, `${game}.html fetched the encoder on load: ${fetched.join(', ')}`);
+    check(otherErrors.length === 0, otherErrors.join('\n'));
+    await other.close();
+    quiet.push(game);
+  }
+
+  // ---------- Rush, which also exports ----------
   const page = await browser.newPage();
   const errors = watch(page, 'rush');
   // Every fetch of the encoder, tagged with what the page was doing, so one before the click and one after it can be
@@ -148,7 +167,8 @@ try {
   await builtPage.close();
 
   console.log(`lazy export ok: ${finished} after ${liveSecs.toFixed(1)} s on the dev page, `
-    + `${encoderFetches.length} encoder request(s) only at the click, progress 1.`);
+    + `${encoderFetches.length} encoder request(s) only at the click, progress 1; `
+    + `${quiet.length + 1} game pages opened without fetching it.`);
   console.log(`  built in ${((Date.now() - builtAt) / 1000).toFixed(1)} s: ${pages.length} pages served, none references `
     + `${encoderFile} (${Math.round(encoderChunk.code.length / 1024)} kB), and the built Rush page does not fetch it.`);
 } catch (e) {

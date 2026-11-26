@@ -33,9 +33,10 @@ npm run rushtest   # headless: Rush's arena, hearts, pressure, determinism and r
 
 `npm test` is the one command that gates the arcade: the type-check, then every suite in `scripts/` that asserts —
 links, presets, LRC timings, iTunes/Archive parsing, the beat grid, Onbeat, Mic Clash, Hot Mic, Rush and the local
-audio helper — and a last headless Chrome pass that opens Rush, builds a clip and clicks **Export** once. That pass
-fails if the encoder chunk was fetched at any point before the click, or if the export never reaches its done status
-with a full progress bar, so the lazy split cannot quietly regress. It needs Chrome or Edge (set `CHROME_PATH` if they
+audio helper — and a last headless Chrome pass that opens every game page, then builds a clip on Rush and clicks
+**Export** once. That pass
+fails if any game page fetched the encoder, if the encoder chunk was fetched at any point before the click, or if the
+export never reaches its done status with a full progress bar, so the lazy split cannot quietly regress. It needs Chrome or Edge (set `CHROME_PATH` if they
 live somewhere unusual) and the whole gate takes about a minute. That pass also builds the site, serves `dist/` and
 checks that no built page references or fetches the encoder chunk, so the production half of the split is covered too. The other browser checks (`smoketest`, `exporttest`,
 `buildcheck`, `catchsoundcheck`) stay separate because they are the slow ones; `simtest` and `buildtest` are
