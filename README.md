@@ -24,6 +24,7 @@ npm test           # headless gate: typecheck + every suite in scripts/ that ass
 npm run dev        # http://localhost:5173 — the shelf; the race is /race.html
 npm run build      # type-check + production build into dist/
 npm run smoketest # headless Chrome/Edge: every page loads clean, and each game builds a preview
+npm run lazyexport # headless: the encoder loads only at Export (live and built), and the export finishes
 npm run exporttest # headless Chrome/Edge: export MP4 + WebM, plus a real Rush clip checked against its preview
 npm run buildcheck # headless: worker vs main determinism, progress and cancel
 npm run catchsoundcheck # headless: unticked Catch sound leaves no duck or scratch
@@ -32,9 +33,13 @@ npm run rushtest   # headless: Rush's arena, hearts, pressure, determinism and r
 
 `npm test` is the one command that gates the arcade: the type-check, then every suite in `scripts/` that asserts —
 links, presets, LRC timings, iTunes/Archive parsing, the beat grid, Onbeat, Mic Clash, Hot Mic, Rush and the local
-audio helper — in a few tens of seconds with no browser, no song and no login. The browser checks (`smoketest`,
-`exporttest`, `buildcheck`, `catchsoundcheck`) stay separate because they need Chrome or Edge and minutes;
-`simtest` and `buildtest` are calibration loggers that print timings rather than assert, so they are not a gate.
+audio helper — and a last headless Chrome pass that opens Rush, builds a clip and clicks **Export** once. That pass
+fails if the encoder chunk was fetched at any point before the click, or if the export never reaches its done status
+with a full progress bar, so the lazy split cannot quietly regress. It needs Chrome or Edge (set `CHROME_PATH` if they
+live somewhere unusual) and the whole gate takes about a minute. That pass also builds the site, serves `dist/` and
+checks that no built page references or fetches the encoder chunk, so the production half of the split is covered too. The other browser checks (`smoketest`, `exporttest`,
+`buildcheck`, `catchsoundcheck`) stay separate because they are the slow ones; `simtest` and `buildtest` are
+calibration loggers that print timings rather than assert, so they are not a gate.
 
 TypeScript 7's compiler is a signed native binary in an optional platform package. If antivirus software quarantines
 it, `npm run typecheck` and `npm run build` detect the missing file and restore only that package from npm, without
@@ -292,8 +297,10 @@ responsible for the rights to anything you publish.
 4. **Export** (`src/encode.ts`). Every frame is drawn to the canvas and encoded with WebCodecs (H.264 + AAC) via
    [Mediabunny](https://mediabunny.dev), then muxed to MP4 and downloaded. Without WebCodecs, the same canvas and
    mix are recorded in real time with MediaRecorder to WebM instead. The encoder is its own chunk, fetched on the
-   first **Export** click: the pages import the format check, the button label and the download helper from
-   `src/exportSupport.ts`, so browsing a game or building a clip never loads the muxer.
+   first **Export** click: each page's export handler is one `saveClip` call in `src/exportSupport.ts`, which owns the
+   progress bar, the download and the lazy `import('./encode')`, so browsing a game or building a clip never loads
+   the muxer. `npm test` clicks Export once in a headless browser and fails if the encoder arrived any earlier, then builds the
+   site and checks that no page references the encoder chunk.
 
 Because the race is recorded before anything plays, audio, preview and export can never drift apart.
 
@@ -474,7 +481,7 @@ scripts/rushtest.ts       Rush's arena, hearts, determinism and rigging check
 src/subs.ts     LRC parsing and clip re-timing
 src/render.ts   canvas renderer
 src/encode.ts   MP4 export and WebM fallback, loaded on the first Export click
-src/exportSupport.ts  export capability check, button label and download helper
+src/exportSupport.ts  the export flow: button label, progress, download; loads the encoder on demand
 src/exportcheck.ts  deterministic export check (MP4 + WebM)
 exportcheck.html    dev-only page that runs the export check
 src/buildcheck.ts   worker-vs-main determinism check

@@ -3,7 +3,7 @@ import './style.css';
 import { envelope } from './audio';
 import { beatGrid } from './beat';
 import { buildOnbeatInWorker } from './buildClient';
-import { canExport, downloadExport, exportFormat, labelExportButton } from './exportSupport';
+import { canExport, prepareExportButton, saveClip } from './exportSupport';
 import { GamePanel } from './gameui';
 import { FPS, LEVEL_STYLES, OnbeatRun, recordingOf, type Level, type LevelStyle, type OnbeatRunData } from './onbeat';
 import { FONT } from './render';
@@ -277,30 +277,18 @@ async function remix(): Promise<void> {
 
 async function doExport(): Promise<void> {
   if (busy || !run || !level || !renderer) return;
+  const clip = recordingOf(run), leader = run.leader, seconds = level.seconds;
   stop();
   setBusy(true);
-  const bar = $<HTMLProgressElement>('bar');
-  bar.hidden = false;
-  try {
-    let mix = clock;
-    if (!mix) {
+  await saveClip({
+    renderer, clip, status, bar: $<HTMLProgressElement>('bar'), filename: `onbeat-${level.seed}`,
+    mix: async () => {
+      if (clock) return clock;
       status('Mixing the relay…');
-      mix = await panel.mix(run.leader, level.seconds, FPS);
-      clock = mix;
-    }
-    const verb = exportFormat() === 'webm' ? 'Recording' : 'Rendering';
-    const { exportVideo } = await import('./encode');
-    const { blob, ext } = await exportVideo(renderer, recordingOf(run), mix, (p) => {
-      bar.value = p;
-      status(`${verb} video… ${Math.round(p * 100)}%`);
-    });
-    downloadExport(blob, `onbeat-${level.seed}.${ext}`);
-    status(`Done. Your ${ext.toUpperCase()} downloaded.`);
-  } catch (e) {
-    console.error(e);
-    status('Export failed. Try a shorter clip, or use a recent Chrome, Edge, Safari or Firefox.');
-  }
-  bar.hidden = true;
+      clock = await panel.mix(leader, seconds, FPS);
+      return clock;
+    },
+  });
   setBusy(false);
 }
 
@@ -335,10 +323,8 @@ for (const id of ['style', 'density', 'skill']) {
   });
 }
 
-labelExportButton($('export') as HTMLButtonElement);
-const exportBackend = exportFormat();
-if (exportBackend === 'webm') status('No MP4 encoder here, so Export records a WebM clip in real time. Keep this tab visible.');
-else if (!exportBackend) status('This browser cannot save video. Autoplay and previews still work; use Chrome, Edge, Safari or Firefox to export.');
+const exportBackend = prepareExportButton($('export') as HTMLButtonElement, status,
+  'This browser cannot save video. Autoplay and previews still work; use Chrome, Edge, Safari or Firefox to export.');
 void panel.ready.then(() => {
   if (!exportBackend) return;
   if (!level) status(exportBackend === 'webm'

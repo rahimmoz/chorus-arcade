@@ -2,7 +2,7 @@ import '@fontsource-variable/bricolage-grotesque';
 import './style.css';
 import { envelope } from './audio';
 import { buildRaceInWorker } from './buildClient';
-import { canExport, downloadExport, exportFormat, labelExportButton } from './exportSupport';
+import { canExport, prepareExportButton, saveClip } from './exportSupport';
 import { GamePanel } from './gameui';
 import { FONT, Renderer } from './render';
 import { FPS, type Race } from './sim';
@@ -195,21 +195,13 @@ $('cancel').addEventListener('click', () => {
 $('replay').addEventListener('click', play);
 $('export').addEventListener('click', async () => {
   if (!race || !mix || busy) return;
+  const clip = race, audio = mix;
   stopPreview(); setBusy(true);
-  const bar = $<HTMLProgressElement>('bar'); bar.hidden = false;
-  try {
-    const verb = exportFormat() === 'webm' ? 'Recording' : 'Rendering';
-    const { exportVideo } = await import('./encode');
-    const { blob, ext } = await exportVideo(renderer, race, mix, (p) => { bar.value = p; status(`${verb} video… ${Math.round(p * 100)}%`); });
-    downloadExport(blob, `marblecut-${race.seed}.${ext}`);
-    status(`Done. Your ${ext.toUpperCase()} downloaded.`);
-  } catch (e) {
-    console.error(e); status('Export failed. Try a shorter clip, or use a recent Chrome, Edge, Safari or Firefox.');
-  }
-  bar.hidden = true; setBusy(false);
+  await saveClip({
+    renderer, clip, status, bar: $<HTMLProgressElement>('bar'), filename: `marblecut-${clip.seed}`,
+    mix: async () => audio,
+  });
+  setBusy(false);
 });
 
-labelExportButton($('export') as HTMLButtonElement);
-const exportBackend = exportFormat();
-if (exportBackend === 'webm') status('No MP4 encoder here, so Export records a WebM clip in real time. Keep this tab visible.');
-else if (!exportBackend) status('This browser cannot save video. Previews still work; use Chrome, Edge, Safari or Firefox to export.');
+prepareExportButton($('export') as HTMLButtonElement, status);

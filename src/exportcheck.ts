@@ -1,7 +1,8 @@
 import { ALL_FORMATS, AudioBufferSink, BlobSource, CanvasSink, Input } from 'mediabunny';
 import { mixWindow } from './audio';
 import type { BeatGrid } from './beat';
-import { exportVideo, exportWebm, type FrameDrawer } from './encode';
+import { exportVideo, exportWebm } from './encode';
+import type { FrameDrawer } from './exportSupport';
 import type { RacerView } from './render';
 import type { Recording } from './recording';
 import { bakeRush, FPS as RUSH_FPS, type Rush } from './rush';

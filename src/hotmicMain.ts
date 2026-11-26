@@ -3,7 +3,7 @@ import './style.css';
 import { envelope } from './audio';
 import { beatGrid } from './beat';
 import { buildHotMicInWorker } from './buildClient';
-import { canExport, downloadExport, exportFormat, labelExportButton } from './exportSupport';
+import { canExport, prepareExportButton, saveClip } from './exportSupport';
 import { GamePanel } from './gameui';
 import { FLOORS, HEATS, FPS, type Floor, type Heat, type HotMic } from './hotmic';
 import { stopForBluffs, stopForCuts } from './hotmicAudio';
@@ -250,30 +250,18 @@ async function remix(): Promise<void> {
 
 async function doExport(): Promise<void> {
   if (busy || !battle || !renderer) return;
+  const clip = battle;
   stop();
   setBusy(true);
-  const bar = $<HTMLProgressElement>('bar');
-  bar.hidden = false;
-  try {
-    let mixed = clock;
-    if (!mixed) {
+  await saveClip({
+    renderer, clip, status, bar: $<HTMLProgressElement>('bar'), filename: `hotmic-${clip.seed}`,
+    mix: async () => {
+      if (clock) return clock;
       status('Mixing the circle…');
-      mixed = await mixClip(battle);
-      clock = mixed;
-    }
-    const verb = exportFormat() === 'webm' ? 'Recording' : 'Rendering';
-    const { exportVideo } = await import('./encode');
-    const { blob, ext } = await exportVideo(renderer, battle, mixed, (p) => {
-      bar.value = p;
-      status(`${verb} video… ${Math.round(p * 100)}%`);
-    });
-    downloadExport(blob, `hotmic-${battle.seed}.${ext}`);
-    status(`Done. Your ${ext.toUpperCase()} downloaded.`);
-  } catch (e) {
-    console.error(e);
-    status('Export failed. Try a shorter clip, or use a recent Chrome, Edge, Safari or Firefox.');
-  }
-  bar.hidden = true;
+      clock = await mixClip(clip);
+      return clock;
+    },
+  });
   setBusy(false);
 }
 
@@ -286,10 +274,7 @@ $('cancel').addEventListener('click', () => {
 $('replay').addEventListener('click', playBack);
 $('export').addEventListener('click', () => void doExport());
 
-labelExportButton($('export') as HTMLButtonElement);
-const exportBackend = exportFormat();
-if (exportBackend === 'webm') status('No MP4 encoder here, so Export records a WebM clip in real time. Keep this tab visible.');
-else if (!exportBackend) status('This browser cannot save video. Previews still work; use Chrome, Edge, Safari or Firefox to export.');
+prepareExportButton($('export') as HTMLButtonElement, status);
 void panel.ready.then(() => {
   if (!renderer) renderer = new HotMicRenderer($('stage') as HTMLCanvasElement);
   if (!battle) {

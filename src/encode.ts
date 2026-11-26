@@ -1,12 +1,6 @@
 import { Output, Mp4OutputFormat, BufferTarget, CanvasSource, AudioBufferSource, QUALITY_HIGH } from 'mediabunny';
 import type { Recording } from './recording';
-import { exportFormat, type ExportFormat } from './exportSupport';
-
-/** The exporter needs a canvas and a way to draw frame `f`: any game's renderer fits, not just the marble race. */
-export interface FrameDrawer {
-  canvas: HTMLCanvasElement;
-  draw(frame: number): void;
-}
+import { exportFormat, type ExportFormat, type FrameDrawer } from './exportSupport';
 
 export interface ExportedVideo {
   blob: Blob;

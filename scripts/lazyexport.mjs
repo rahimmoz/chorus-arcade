@@ -1,0 +1,162 @@
+// Headless export check, in two halves. The dev half opens Rush, builds a clip and clicks Export once: the encoder
+// must not be fetched before that click, and the export must reach its done status. The production half builds the
+// site, serves dist/ and asserts that no page references the encoder chunk and that a built page does not fetch it on
+// load, so the built-chunk side of the split cannot regress either. The node suites never load a page and the smoke
+// test never presses Export, so this is the only check that can see it.
+import { readdir } from 'node:fs/promises';
+import { chromium } from 'playwright-core';
+import { build, createServer, preview } from 'vite';
+
+/** The encoder: its module in dev, its built chunk, or the muxer it pulls in. */
+const ENCODER = /\/src\/encode\.ts|\/assets\/encode-|mediabunny/;
+
+let dev;
+let site;
+let browser;
+let code = 0;
+try {
+  const options = { headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] };
+  const candidates = [
+    process.env.CHROME_PATH ? { ...options, executablePath: process.env.CHROME_PATH } : null,
+    { ...options, channel: 'chrome' },
+    { ...options, channel: 'msedge' },
+  ].filter(Boolean);
+  const failures = [];
+  for (const candidate of candidates) {
+    try { browser = await chromium.launch(candidate); break; } catch (e) {
+      failures.push(`${candidate.channel ?? candidate.executablePath}: ${e instanceof Error ? e.message.split('\n')[0] : e}`);
+    }
+  }
+  if (!browser) throw new Error(`No Chrome or Edge found. Set CHROME_PATH to a Chromium binary.\n${failures.join('\n')}`);
+
+  const check = (ok, message) => { if (!ok) throw new Error(message); };
+
+  /** Watches one page for anything this check treats as a failure. */
+  const watch = (page, label) => {
+    const errors = [];
+    page.on('console', (msg) => { if (msg.type() === 'error') errors.push(`${label} console: ${msg.text()}`); });
+    page.on('pageerror', (err) => errors.push(`${label} pageerror: ${err.message}`));
+    page.on('response', (res) => {
+      // Some Chrome builds still ask for /favicon.ico; a 404 on that one path is not an app failure.
+      if (res.url().endsWith('/favicon.ico')) return;
+      if (res.status() >= 400) errors.push(`${label} http ${res.status()}: ${res.url()}`);
+    });
+    return errors;
+  };
+
+  // ---------- the live page ----------
+  dev = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+  await dev.listen();
+  const devBase = dev.resolvedUrls?.local?.[0];
+  if (!devBase) throw new Error('Vite did not report a local development URL.');
+
+  const page = await browser.newPage();
+  const errors = watch(page, 'rush');
+  // Every fetch of the encoder, tagged with what the page was doing, so one before the click and one after it can be
+  // told apart.
+  const encoderFetches = [];
+  let doing = 'loading';
+  page.on('request', (req) => { if (ENCODER.test(req.url())) encoderFetches.push(`${doing}: ${req.url()}`); });
+
+  const started = Date.now();
+  await page.goto(new URL('rush.html', devBase).href, { waitUntil: 'load', timeout: 30000 });
+  check(encoderFetches.length === 0, `opening Rush fetched the encoder: ${encoderFetches.join(', ')}`);
+
+  // A click track, so the page has a song to build and export from.
+  await page.evaluate((seconds) => {
+    const sr = 44100, n = Math.round(sr * seconds), ab = new ArrayBuffer(44 + n * 2), dv = new DataView(ab);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    w(36, 'data'); dv.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) {
+      const t = i / sr, env = Math.max(0, 1 - (t % 0.5) / 0.12);
+      dv.setInt16(44 + i * 2, (Math.sin(2 * Math.PI * 120 * t) * 0.6 + Math.sin(2 * Math.PI * 7000 * t) * 0.12) * env * 32767, true);
+    }
+    const input = document.getElementById('songFile');
+    if (!input) throw new Error('the page has no song file input');
+    const dt = new DataTransfer();
+    dt.items.add(new File([ab], 'lazy.wav', { type: 'audio/wav' }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, 12);
+  await page.waitForFunction(() => (document.getElementById('songLabel')?.textContent ?? '').includes('lazy'), undefined, { timeout: 30000 });
+
+  doing = 'building';
+  await page.click('#build');
+  await page.waitForFunction(() => {
+    const button = document.getElementById('export');
+    const status = document.getElementById('status')?.textContent ?? '';
+    return !!(button && !button.disabled) || /wrong|cancel|failed|empty/i.test(status);
+  }, undefined, { timeout: 120000 });
+  const builtStatus = await page.evaluate(() => document.getElementById('status')?.textContent ?? '');
+  check(!/wrong|cancel|failed|empty/i.test(builtStatus), `Rush did not build: ${builtStatus}`);
+  check(encoderFetches.length === 0, `building a Rush clip fetched the encoder: ${encoderFetches.join(', ')}`);
+
+  doing = 'exporting';
+  await page.click('#export');
+  const handle = await page.waitForFunction(() => {
+    const status = document.getElementById('status')?.textContent?.trim() ?? '';
+    return /^Done\. Your (MP4|WEBM) downloaded\.$/.test(status) || /^Export failed/.test(status) ? status : false;
+  }, undefined, { timeout: 180000 });
+  const finished = await handle.jsonValue();
+  check(/^Done\./.test(finished), `the export did not finish: ${finished}`);
+
+  const progress = await page.evaluate(() => document.getElementById('bar')?.value ?? -1);
+  check(progress === 1, `the page said "${finished}" but its progress bar stopped at ${progress}`);
+  check(encoderFetches.length > 0, 'the export finished without fetching the encoder, so it is bundled into the page again');
+  const early = encoderFetches.filter((entry) => !entry.startsWith('exporting: '));
+  check(early.length === 0, `the encoder was fetched before Export was clicked: ${early.join(', ')}`);
+  check(errors.length === 0, errors.join('\n'));
+  await page.close();
+  const liveSecs = (Date.now() - started) / 1000;
+
+  // ---------- the production build ----------
+  const builtAt = Date.now();
+  const bundle = await build({ logLevel: 'error' });
+  const chunks = (Array.isArray(bundle) ? bundle : [bundle])
+    .flatMap((out) => out.output)
+    .filter((out) => out.type === 'chunk');
+  // The build's own module graph names the encoder chunk, so nothing has to guess it from a marker string.
+  const encoderChunk = chunks.find((chunk) => Object.keys(chunk.modules).some((id) => /encode\.ts$/.test(id)));
+  check(!!encoderChunk, 'the production build has no encode.ts chunk, so the encoder is bundled into a page again');
+  const encoderFile = encoderChunk.fileName;
+
+  site = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
+  const href = site.resolvedUrls?.local?.[0];
+  if (!href) throw new Error('Vite preview did not report a local URL.');
+
+  const pages = (await readdir('dist')).filter((name) => name.endsWith('.html'));
+  check(pages.length >= 6, `dist/ has only ${pages.length} page(s) to serve`);
+  for (const name of pages) {
+    const res = await fetch(new URL(name, href));
+    check(res.ok, `${name} did not load from dist/ (HTTP ${res.status})`);
+    const html = await res.text();
+    check(!html.includes(encoderFile), `${name} references the encoder chunk ${encoderFile}`);
+  }
+
+  // An HTML scan would miss a page that prefetches the chunk from script, so open one built page for real.
+  const builtPage = await browser.newPage();
+  const builtErrors = watch(builtPage, 'built rush');
+  const builtFetches = [];
+  builtPage.on('request', (req) => { if (ENCODER.test(req.url()) || req.url().includes(encoderFile)) builtFetches.push(req.url()); });
+  await builtPage.goto(new URL('rush.html', href).href, { waitUntil: 'load', timeout: 30000 });
+  await builtPage.waitForTimeout(500);
+  check(builtFetches.length === 0, `the built Rush page fetched the encoder on load: ${builtFetches.join(', ')}`);
+  check(builtErrors.length === 0, builtErrors.join('\n'));
+  await builtPage.close();
+
+  console.log(`lazy export ok: ${finished} after ${liveSecs.toFixed(1)} s on the dev page, `
+    + `${encoderFetches.length} encoder request(s) only at the click, progress 1.`);
+  console.log(`  built in ${((Date.now() - builtAt) / 1000).toFixed(1)} s: ${pages.length} pages served, none references `
+    + `${encoderFile} (${Math.round(encoderChunk.code.length / 1024)} kB), and the built Rush page does not fetch it.`);
+} catch (e) {
+  code = 1;
+  console.error(`lazy export FAILED: ${e instanceof Error ? e.message : e}`);
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  if (site) await new Promise((done) => site.httpServer.close(done));
+  if (dev) await dev.close().catch(() => {});
+}
+process.exitCode = code;
