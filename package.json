@@ -4,7 +4,7 @@
   "description": "Browser-only marble-race music video maker: whoever leads sings.",
   "main": "index.js",
   "scripts": {
-    "test": "npm run typecheck && tsx scripts/linktest.ts && tsx scripts/presettest.ts && tsx scripts/subtest.ts && tsx scripts/sourcetest.ts && tsx scripts/beattest.ts && tsx scripts/onbeattest.ts && tsx scripts/clashtest.ts && tsx scripts/hotmictest.ts && tsx scripts/rushtest.ts && tsx scripts/helpertest.ts && node scripts/lazyexport.mjs",
+    "test": "npm run typecheck && tsx scripts/linktest.ts && tsx scripts/presettest.ts && tsx scripts/subtest.ts && tsx scripts/sourcetest.ts && tsx scripts/beattest.ts && tsx scripts/onbeattest.ts && tsx scripts/clashtest.ts && tsx scripts/hotmictest.ts && tsx scripts/rushtest.ts && tsx scripts/racetest.ts && tsx scripts/helpertest.ts && node scripts/lazyexport.mjs",
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
@@ -17,6 +17,7 @@
     "clashtest": "tsx scripts/clashtest.ts",
     "hotmictest": "tsx scripts/hotmictest.ts",
     "rushtest": "tsx scripts/rushtest.ts",
+    "racetest": "tsx scripts/racetest.ts",
     "exporttest": "node scripts/exportcheck.mjs",
     "smoketest": "node scripts/smoke.mjs",
     "lazyexport": "node scripts/lazyexport.mjs",

@@ -29,11 +29,12 @@ npm run exporttest # headless Chrome/Edge: export MP4 + WebM, plus a real Rush c
 npm run buildcheck # headless: worker vs main determinism, progress and cancel
 npm run catchsoundcheck # headless: unticked Catch sound leaves no duck or scratch
 npm run rushtest   # headless: Rush's arena, hearts, pressure, determinism and rigging
+npm run racetest   # headless: the race, its course and camera, determinism and the winner search
 ```
 
 `npm test` is the one command that gates the arcade: the type-check, then every suite in `scripts/` that asserts —
-links, presets, LRC timings, iTunes/Archive parsing, the beat grid, Onbeat, Mic Clash, Hot Mic, Rush and the local
-audio helper — and a last headless Chrome pass that opens every game page, then builds a clip on Rush and clicks
+links, presets, LRC timings, iTunes/Archive parsing, the beat grid, Marble Race, Onbeat, Mic Clash, Hot Mic, Rush and
+the local audio helper — and a last headless Chrome pass that opens every game page, then builds a clip on Rush and clicks
 **Export** once. That pass
 fails if any game page fetched the encoder, if the encoder chunk was fetched at any point before the click, or if the
 export never reaches its done status with a full progress bar, so the lazy split cannot quietly regress. It needs Chrome or Edge (set `CHROME_PATH` if they
@@ -287,9 +288,7 @@ responsible for the rights to anything you publish.
    clusters, windmills (crossed bars turning over a hub), sliding gates that sweep side to side and launch pads that
    give a marble back more speed than it landed with — so a longer clip simply gets more of them. Course length is
    sized to the clip, gravity is tuned so the winner finishes near
-   the end, and "Winner" re-rolls seeds until an honest run produces your pick. The page runs this in a Web Worker
-   (`src/buildWorker.ts`), so a long winner search never freezes the controls; the same functions still run on the
-   main thread for the headless checks.
+   the end, and "Winner" re-rolls seeds until an honest run produces your pick.    The page runs this in a Web Worker (`src/buildWorker.ts`), so a long winner search never freezes the controls; the same functions still run on the main thread for the headless checks. `npm run racetest` holds the race to that contract: the recording shape, the course geometry, the camera track inside the world, determinism, the calibration that lands the winner late in the clip, and the winner search.
 2. **Mix the audio** (`src/audio.ts`). An `OfflineAudioContext` plays the song (when there is one) and, for each
    racer that has a voice file, gates that track on only while the racer leads (20 ms crossfades on each overtake).
    With no song, those gated tracks are the whole soundtrack.
@@ -491,7 +490,7 @@ src/main.ts     the Marble Race page
 scripts/exportcheck.mjs  headless Chrome/Edge export check (npm run exporttest)
 scripts/buildcheck.mjs   headless Chrome/Edge determinism check (npm run buildcheck)
 scripts/catchsoundcheck.mjs  headless Catch sound check (npm run catchsoundcheck)
-scripts/        headless checks (npm run simtest, npm run linktest, npm run presettest, npm run beattest,
+scripts/        headless checks (npm run simtest, npm run racetest, npm run linktest, npm run presettest, npm run beattest,
                 npm run onbeattest, npm run clashtest, npm run hotmictest, npm run exporttest, npm run buildcheck,
                 npm run catchsoundcheck, npm run sourcetest, npm run helpertest, npm run frames)
 ```
