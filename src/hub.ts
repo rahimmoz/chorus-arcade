@@ -37,16 +37,13 @@ for (const g of GAMES) {
 
 // The support card under the shelf, built from the Support page's tip list so a real URL is pasted once. With no live
 // tip it stays hidden, exactly like the empty note on that page.
-const tipsCta = document.getElementById('tipsCta');
-const tipsCtaLinks = document.getElementById('tipsCtaLinks');
-if (tipsCta && tipsCtaLinks && LIVE_TIPS.length > 0) {
-  for (const tip of LIVE_TIPS) {
-    const link = document.createElement('a');
-    link.href = tip.url;
-    link.rel = 'noopener';
-    link.target = '_blank';
-    link.textContent = `Tip on ${tip.name}`;
-    tipsCtaLinks.append(link);
-  }
-  tipsCta.hidden = false;
+const tipsCtaLinks = document.getElementById('tipsCtaLinks')!;
+for (const tip of LIVE_TIPS) {
+  const link = document.createElement('a');
+  link.href = tip.url;
+  link.rel = 'noopener';
+  link.target = '_blank';
+  link.textContent = `Tip on ${tip.name}`;
+  tipsCtaLinks.append(link);
 }
+document.getElementById('tipsCta')!.hidden = LIVE_TIPS.length === 0;
