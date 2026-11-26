@@ -1,6 +1,7 @@
 // Headless export check, in two halves, in Chrome (or Edge) or Firefox: `node scripts/lazyexport.mjs firefox` runs the same
 // pass in Playwright's Firefox, where there is no WebCodecs and the real-time WebM recorder has to carry the export. The
-// dev half opens every game page and fails if any of them fetches the encoder,
+// dev half opens every game page and the Support page (not a game, so nothing else would load it) and fails if any game
+// fetches the encoder,
 // then builds a clip on Rush and clicks Export once: the encoder must not be fetched before that click, and the export
 // must reach its done status. The production half builds the site, serves dist/ and asserts that no page references the
 // encoder chunk and that a built page does not fetch it on load, so the built-chunk side of the split cannot regress
@@ -9,6 +10,7 @@
 import { readdir } from 'node:fs/promises';
 import { chromium, firefox } from 'playwright-core';
 import { build, createServer, preview } from 'vite';
+import { checkSupportPage } from './supportpage.mjs';
 
 /** The encoder: its module in dev, its built chunk, or the muxer it pulls in. */
 const ENCODER = /\/src\/encode\.ts|\/assets\/encode-|mediabunny/;
@@ -95,6 +97,19 @@ try {
     check(otherErrors.length === 0, otherErrors.join('\n'));
     await other.close();
     quiet.push(game);
+  }
+
+  // ---------- the Support page ----------
+  // It is not a game, so the loop above never touches it: a typo in src/support.ts (a renamed element, a missing card,
+  // a broken import) would ship unnoticed. Loading it here puts it in the gate.
+  {
+    const support = await newPage();
+    const supportErrors = watch(support, 'support');
+    await support.goto(new URL('support.html', devBase).href, { waitUntil: 'load', timeout: 30000 });
+    const tips = await checkSupportPage(support, check);
+    check(supportErrors.length === 0, supportErrors.join('\n'));
+    await support.close();
+    console.log(`  support page ok: ${tips.cards.length} tip link(s)${tips.empty ? ', empty note shown' : ''}`);
   }
 
   // ---------- Rush, which also exports ----------

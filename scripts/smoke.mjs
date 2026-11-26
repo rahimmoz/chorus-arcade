@@ -2,6 +2,7 @@
 // preview from a song. Runs the real pages in headless Chrome (or Edge), the same way a player would.
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { checkSupportPage } from './supportpage.mjs';
 
 let server;
 let browser;
@@ -79,20 +80,8 @@ try {
     const support = await browser.newPage();
     const supportErrors = watch(support, 'support');
     await support.goto(new URL(supportHref, hub).href, { waitUntil: 'load', timeout: 30000 });
-    const tips = await support.evaluate(() => ({
-      cards: [...document.querySelectorAll('#tips li')].map((li) => ({
-        name: li.querySelector('strong')?.textContent ?? '',
-        href: li.querySelector('a')?.getAttribute('href') ?? '',
-      })),
-      empty: !document.getElementById('noTips')?.hidden,
-      back: document.querySelector('a.back')?.getAttribute('href') ?? '',
-    }));
     check(supportHref.endsWith('support.html'), `the shelf does not link to the Support page (${supportHref})`);
-    check(tips.back.endsWith('index.html'), 'the Support page has no way back to the shelf');
-    check(tips.cards.length > 0 || tips.empty, 'the Support page shows neither a tip nor its empty note');
-    for (const card of tips.cards) {
-      check(/^https:\/\//.test(card.href), `the ${card.name} tip is not an https link (${card.href})`);
-    }
+    const tips = await checkSupportPage(support, check);
     check(supportErrors.length === 0, supportErrors.join('\n'));
     await support.close();
     log.push(`support: ${tips.cards.length} tip link(s)${tips.empty ? ', empty note shown' : ''}`);

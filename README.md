@@ -35,8 +35,10 @@ npm run racetest   # headless: the race, its course and camera, determinism and 
 
 `npm test` is the one command that gates the arcade: the type-check, then every suite in `scripts/` that asserts —
 links, presets, LRC timings, iTunes/Archive parsing, the beat grid, Marble Race, Onbeat, Mic Clash, Hot Mic, Rush and
-the local audio helper — and a last headless Chrome pass that opens every game page, then builds a clip on Rush and clicks
-**Export** once. That pass
+the local audio helper — and a last headless Chrome pass that opens every game page. That pass also opens
+`/support.html`, which is not a game and so is loaded by nothing else in the gate: its tip cards have to be real `https`
+links (or its empty note has to stand in) with no console errors, so a typo in `src/support.ts` fails the gate instead of
+shipping. Then it builds a clip on Rush and clicks **Export** once. That pass
 fails if any game page fetched the encoder, if the encoder chunk was fetched at any point before the click, or if the
 export never reaches its done status with a full progress bar, so the lazy split cannot quietly regress. It needs Chrome or Edge (set `CHROME_PATH` if they
 live somewhere unusual) and the whole gate takes about a minute. That pass also builds the site, serves `dist/` and
