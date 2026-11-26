@@ -241,6 +241,21 @@ The build is static, so any static host works, and `base: './'` means the same `
 The local yt-dlp helper is hidden outside `localhost`/`127.0.0.1`: it only listens on loopback and only answers local
 origins, so a hosted page cannot use it. Previews, tab capture, Internet Archive and LRCLIB work from any origin.
 
+### Link previews
+
+Both pages carry Open Graph and Twitter card tags plus a `theme-color` matching the shelf's background (`#e9e7f4`), so a
+pasted link previews with the right title and description instead of a bare URL. They deliberately carry no `og:url` or
+`og:image`: both have to be absolute, and the published origin is not known at build time, so a relative one would just
+be ignored. Once the site has an address, add these to both `<head>`s — and switch the card to `summary_large_image` if
+you ship an image:
+
+```html
+<meta property="og:url" content="https://you.github.io/marblecut/" />
+<meta property="og:image" content="https://you.github.io/marblecut/og.png" />
+<meta name="twitter:image" content="https://you.github.io/marblecut/og.png" />
+<meta name="twitter:card" content="summary_large_image" />
+```
+
 ### Support page
 
 `/support.html` (`src/support.ts`) lists the ways to tip: Ko-fi, Buy Me a Coffee, Liberapay and GitHub Sponsors are
