@@ -1,0 +1,27 @@
+.back {
+  display: inline-block; margin-bottom: 26px; color: var(--muted); font-weight: 600;
+  font-size: 0.9rem; text-decoration: none;
+}
+.back:hover { color: var(--accent); }
+
+#tips {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+.tip {
+  display: flex; flex-direction: column; gap: 8px; padding: 20px 18px;
+  background: #fff; border: 1.5px solid var(--line); border-radius: 18px;
+}
+.tip strong { font-size: 1.05rem; }
+.tip .pitch { color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+.tip .go {
+  margin-top: auto; align-self: flex-start; padding: 9px 16px; border-radius: 999px;
+  background: var(--accent); color: #fff; font-size: 0.9rem; font-weight: 700; text-decoration: none;
+}
+.tip .go:hover { filter: brightness(1.08); }
+
+.support-note { margin-top: 26px; max-width: 62ch; color: var(--muted); line-height: 1.5; font-size: 0.92rem; }
+
+@media (max-width: 560px) {
+  #tips { grid-template-columns: 1fr; }
+}

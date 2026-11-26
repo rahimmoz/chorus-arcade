@@ -60,6 +60,7 @@ try {
       href: a.getAttribute('href'),
       name: a.querySelector('.name')?.textContent?.trim() ?? '',
     })));
+    const supportHref = await page.evaluate(() => document.querySelector('a.support-link')?.getAttribute('href') ?? '');
     await page.close();
     check(errors.length === 0, errors.join('\n'));
     check(cards.length > 0, 'the shelf has no game cards');
@@ -72,6 +73,29 @@ try {
       if (!games.some((g) => g.href === url.href)) games.push({ href: url.href, label });
     }
     log.push(`hub: ${games.length} games on the shelf`);
+
+    // The Support page is not a game, so the shelf's cards do not cover it: it gets its own pass. Every tip it lists
+    // has to be a real https link, and with none configured the page has to say so instead of offering a dead card.
+    const support = await browser.newPage();
+    const supportErrors = watch(support, 'support');
+    await support.goto(new URL(supportHref, hub).href, { waitUntil: 'load', timeout: 30000 });
+    const tips = await support.evaluate(() => ({
+      cards: [...document.querySelectorAll('#tips li')].map((li) => ({
+        name: li.querySelector('strong')?.textContent ?? '',
+        href: li.querySelector('a')?.getAttribute('href') ?? '',
+      })),
+      empty: !document.getElementById('noTips')?.hidden,
+      back: document.querySelector('a.back')?.getAttribute('href') ?? '',
+    }));
+    check(supportHref.endsWith('support.html'), `the shelf does not link to the Support page (${supportHref})`);
+    check(tips.back.endsWith('index.html'), 'the Support page has no way back to the shelf');
+    check(tips.cards.length > 0 || tips.empty, 'the Support page shows neither a tip nor its empty note');
+    for (const card of tips.cards) {
+      check(/^https:\/\//.test(card.href), `the ${card.name} tip is not an https link (${card.href})`);
+    }
+    check(supportErrors.length === 0, supportErrors.join('\n'));
+    await support.close();
+    log.push(`support: ${tips.cards.length} tip link(s)${tips.empty ? ', empty note shown' : ''}`);
   }
 
   /** Loads a click track of `seconds` into a page, the way a player drops a song on the picker. */
