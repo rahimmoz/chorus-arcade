@@ -25,6 +25,7 @@ npm run dev        # http://localhost:5173 — the shelf; the race is /race.html
 npm run build      # type-check + production build into dist/
 npm run smoketest # headless Chrome/Edge: every page loads clean, and each game builds a preview
 npm run lazyexport # headless: the encoder loads only at Export (live and built), and the export finishes
+npm run lazyexport:firefox # the same pass in Playwright's Firefox, where Export records WebM in real time
 npm run exporttest # headless Chrome/Edge: export MP4 + WebM, plus a real Rush clip checked against its preview
 npm run buildcheck # headless: worker vs main determinism, progress and cancel
 npm run catchsoundcheck # headless: unticked Catch sound leaves no duck or scratch
@@ -39,7 +40,9 @@ the local audio helper — and a last headless Chrome pass that opens every game
 fails if any game page fetched the encoder, if the encoder chunk was fetched at any point before the click, or if the
 export never reaches its done status with a full progress bar, so the lazy split cannot quietly regress. It needs Chrome or Edge (set `CHROME_PATH` if they
 live somewhere unusual) and the whole gate takes about a minute. That pass also builds the site, serves `dist/` and
-checks that no built page references or fetches the encoder chunk, so the production half of the split is covered too. The other browser checks (`smoketest`, `exporttest`,
+checks that no built page references or fetches the encoder chunk, so the production half of the split is covered too.
+The Firefox pass is separate (`npm run lazyexport:firefox`) because it needs that browser and records the clip in real
+time. The other browser checks (`smoketest`, `exporttest`,
 `buildcheck`, `catchsoundcheck`) stay separate because they are the slow ones; `simtest` and `buildtest` are
 calibration loggers that print timings rather than assert, so they are not a gate.
 
@@ -49,15 +52,20 @@ changing `package.json` or the lockfile. If it keeps disappearing, exclude the p
 `node_modules/@typescript/typescript-win32-x64/lib/tsc.exe`) in your antivirus after checking its Microsoft signature.
 
 Export prefers WebCodecs: a recent Chrome or Edge (Safari 26+ should also work) encodes an MP4 frame by frame.
-Browsers without it, such as Firefox, fall back to recording a WebM clip in real time from the canvas and the mix, so
-keep the tab visible while it records. If neither API is available, the export button is disabled and previews still work.
+Browsers without it fall back to recording a WebM clip in real time from the canvas and the mix, so keep the tab
+visible while it records — current Firefox ships WebCodecs too, so the fallback is for older or stripped-down builds. If neither API is available, the export button is disabled and previews still work.
+`npm run lazyexport:firefox` runs the export pass in Playwright's Firefox (`npx playwright-core install firefox`
+fetches it) with WebCodecs removed, so the fallback — Firefox's own MediaRecorder, canvas capture and WebAudio — is
+exercised in a second engine instead of only as a branch inside Chrome. It asserts that the button offers **Export
+WebM** there and that the export really produces a WebM.
 
 ## The arcade shelf
 
 The home page is a picker of games that all end in a vertical video where the winner sings. `src/games.ts` is the list
 it renders (`src/hub.ts`), so adding a game is one entry plus its page; the pages themselves are registered in
 `vite.config.ts`. Marble Race, Onbeat, Mic Clash, Hot Mic and Rush are live, at `/race.html`, `/onbeat.html`,
-`/clash.html`, `/hotmic.html` and `/rush.html`.
+`/clash.html`, `/hotmic.html` and `/rush.html`. The shelf also links to `/support.html`, the tip page (see
+*Publishing*).
 
 `npm run smoketest` is the quick guard over the whole arcade: it starts Vite, opens the shelf and then every game its
 cards link to — a new card is covered without editing the test — in headless Chrome (or Edge). It fails on any console
@@ -65,7 +73,9 @@ error, page error or 4xx/5xx response, then loads a short click track into each 
 build finishes and the 1080×1920 preview is a real picture. Onbeat then builds a second, 30-second level in the
 Portals & flight style and waits for the page to draw a ship frame, because the short clip never reaches one. Mic
 Clash rebuilds on **The pit** and Rush on the **pulse grid**, and each status line has to name the variant that was
-baked, so a non-default floor is covered in the browser and not only in the headless suites. Each
+baked, so a non-default floor is covered in the browser and not only in the headless suites. The **Support** page gets its
+own pass: the shelf must link to it, and every tip it lists must be a real `https` link — with none configured, its
+empty note has to stand in. Each
 game then gets a 390 px phone pass: the build buttons must be on screen and clickable at the top of the page, and the
 page must not scroll sideways. It needs no song or login.
 
@@ -217,6 +227,26 @@ the same contract as the other games. The renderer draws the lit arena with a gr
 and hexes for the swarm, tracer fire, hearts under every orb, the touch rings, knockouts and the shared finish card.
 `npm run rushtest` checks the recording shape, arena bounds, beat-aligned spawns, hearts and knockouts, the pulse
 grid's telegraphs and blasts, determinism, pressure scaling and rigging headlessly.
+
+## Publishing
+
+The build is static, so any static host works, and `base: './'` means the same `dist/` runs at a project page
+(`https://you.github.io/marblecut/`) or on a custom domain. The repo ships a GitHub Pages workflow:
+`.github/workflows/deploy.yml` runs `npm test` and `npm run build` on every push to `main`, then publishes `dist/`.
+
+1. Push the repo to GitHub, then set Settings → Pages → Source to **GitHub Actions**.
+2. The first push runs the gate (the runner image has Chrome) and publishes the site.
+3. A custom domain needs a `CNAME` file in `dist/` plus DNS pointing at GitHub Pages.
+
+The local yt-dlp helper is hidden outside `localhost`/`127.0.0.1`: it only listens on loopback and only answers local
+origins, so a hosted page cannot use it. Previews, tab capture, Internet Archive and LRCLIB work from any origin.
+
+### Support page
+
+`/support.html` (`src/support.ts`) lists the ways to tip: Ko-fi, Buy Me a Coffee, Liberapay and GitHub Sponsors are
+pre-wired as plain links. Only tips with a URL are listed — paste each account's URL into the `TIPS` list in
+`src/support.ts` and its card appears; until then the page says no tip links are live. Nothing there needs a server,
+and the arcade stays free and accountless.
 
 ## Customisation
 
@@ -446,6 +476,7 @@ src/buildClient.ts  typed worker jobs, progress forwarding and cancel-by-termina
 src/buildProgress.ts shared progress shape
 src/buildTypes.ts   worker request/result protocol
 src/games.ts    the arcade shelf's game list
+src/support.ts  the support page's tip list (paste the donation URLs here)
 src/hub.ts      the shelf page
 src/gameui.ts   the shared customisation panel: song, clip, lyrics, lineup, seed, winner
 src/beat.ts     beat detection from the loudness envelope, re-fitted every four bars

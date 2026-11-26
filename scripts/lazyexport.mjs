@@ -1,11 +1,13 @@
-// Headless export check, in two halves. The dev half opens every game page and fails if any of them fetches the encoder,
+// Headless export check, in two halves, in Chrome (or Edge) or Firefox: `node scripts/lazyexport.mjs firefox` runs the same
+// pass in Playwright's Firefox, where there is no WebCodecs and the real-time WebM recorder has to carry the export. The
+// dev half opens every game page and fails if any of them fetches the encoder,
 // then builds a clip on Rush and clicks Export once: the encoder must not be fetched before that click, and the export
 // must reach its done status. The production half builds the site, serves dist/ and asserts that no page references the
 // encoder chunk and that a built page does not fetch it on load, so the built-chunk side of the split cannot regress
 // either. The node suites never load a page and the smoke test never presses Export, so this is the only check that can
 // see it.
 import { readdir } from 'node:fs/promises';
-import { chromium } from 'playwright-core';
+import { chromium, firefox } from 'playwright-core';
 import { build, createServer, preview } from 'vite';
 
 /** The encoder: its module in dev, its built chunk, or the muxer it pulls in. */
@@ -16,19 +18,33 @@ let site;
 let browser;
 let code = 0;
 try {
-  const options = { headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] };
-  const candidates = [
-    process.env.CHROME_PATH ? { ...options, executablePath: process.env.CHROME_PATH } : null,
-    { ...options, channel: 'chrome' },
-    { ...options, channel: 'msedge' },
-  ].filter(Boolean);
-  const failures = [];
-  for (const candidate of candidates) {
-    try { browser = await chromium.launch(candidate); break; } catch (e) {
-      failures.push(`${candidate.channel ?? candidate.executablePath}: ${e instanceof Error ? e.message.split('\n')[0] : e}`);
+  const engine = (process.argv[2] ?? 'chrome').toLowerCase();
+  if (engine !== 'chrome' && engine !== 'firefox') throw new Error(`unknown engine "${engine}": use chrome or firefox`);
+  if (engine === 'firefox') {
+    // Playwright's own Firefox build, not a system install: `npx playwright-core install firefox` fetches it.
+    try {
+      browser = await firefox.launch({
+        headless: true,
+        firefoxUserPrefs: { 'media.autoplay.default': 0, 'media.autoplay.blocking_policy': 0 },
+      });
+    } catch (e) {
+      throw new Error(`No Playwright Firefox found. Run: npx playwright-core install firefox\n${e instanceof Error ? e.message.split('\n')[0] : e}`);
     }
+  } else {
+    const options = { headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] };
+    const candidates = [
+      process.env.CHROME_PATH ? { ...options, executablePath: process.env.CHROME_PATH } : null,
+      { ...options, channel: 'chrome' },
+      { ...options, channel: 'msedge' },
+    ].filter(Boolean);
+    const failures = [];
+    for (const candidate of candidates) {
+      try { browser = await chromium.launch(candidate); break; } catch (e) {
+        failures.push(`${candidate.channel ?? candidate.executablePath}: ${e instanceof Error ? e.message.split('\n')[0] : e}`);
+      }
+    }
+    if (!browser) throw new Error(`No Chrome or Edge found. Set CHROME_PATH to a Chromium binary.\n${failures.join('\n')}`);
   }
-  if (!browser) throw new Error(`No Chrome or Edge found. Set CHROME_PATH to a Chromium binary.\n${failures.join('\n')}`);
 
   const check = (ok, message) => { if (!ok) throw new Error(message); };
 
@@ -45,6 +61,19 @@ try {
     return errors;
   };
 
+  /**
+   * One page. On Firefox the WebCodecs APIs are removed before any script runs: Firefox ships them now, so the WebM
+   * fallback only happens in browsers without them — and this pass is here to run that fallback on real Firefox
+   * MediaRecorder, canvas capture and WebAudio rather than on a branch inside Chrome.
+   */
+  const newPage = async () => {
+    const made = await browser.newPage();
+    if (engine === 'firefox') {
+      await made.addInitScript(() => { delete window.VideoEncoder; delete window.AudioEncoder; });
+    }
+    return made;
+  };
+
   // ---------- every game page ----------
   dev = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
   await dev.listen();
@@ -55,7 +84,7 @@ try {
   // game, not only on the one that happens to be exported here.
   const quiet = [];
   for (const game of ['race', 'onbeat', 'clash', 'hotmic']) {
-    const other = await browser.newPage();
+    const other = await newPage();
     const otherErrors = watch(other, game);
     const fetched = [];
     other.on('request', (req) => { if (ENCODER.test(req.url())) fetched.push(req.url()); });
@@ -69,7 +98,7 @@ try {
   }
 
   // ---------- Rush, which also exports ----------
-  const page = await browser.newPage();
+  const page = await newPage();
   const errors = watch(page, 'rush');
   // Every fetch of the encoder, tagged with what the page was doing, so one before the click and one after it can be
   // told apart.
@@ -113,6 +142,14 @@ try {
   check(!/wrong|cancel|failed|empty/i.test(builtStatus), `Rush did not build: ${builtStatus}`);
   check(encoderFetches.length === 0, `building a Rush clip fetched the encoder: ${encoderFetches.join(', ')}`);
 
+  // The page names the format it will produce; the export has to produce exactly that one.
+  const label = await page.evaluate(() => document.getElementById('export')?.textContent?.trim() ?? '');
+  const format = label === 'Export MP4' ? 'MP4' : label === 'Export WebM' ? 'WEBM' : null;
+  check(!!format, `the export button says "${label}" instead of naming a format`);
+  if (engine === 'firefox') {
+    check(format === 'WEBM', `with WebCodecs removed, Firefox should offer Export WebM, not "${label}"`);
+  }
+
   doing = 'exporting';
   await page.click('#export');
   const handle = await page.waitForFunction(() => {
@@ -121,6 +158,8 @@ try {
   }, undefined, { timeout: 180000 });
   const finished = await handle.jsonValue();
   check(/^Done\./.test(finished), `the export did not finish: ${finished}`);
+  check(finished === `Done. Your ${format} downloaded.`,
+    `the button offered ${format} but the export said "${finished}"`);
 
   const progress = await page.evaluate(() => document.getElementById('bar')?.value ?? -1);
   check(progress === 1, `the page said "${finished}" but its progress bar stopped at ${progress}`);
@@ -156,7 +195,7 @@ try {
   }
 
   // An HTML scan would miss a page that prefetches the chunk from script, so open one built page for real.
-  const builtPage = await browser.newPage();
+  const builtPage = await newPage();
   const builtErrors = watch(builtPage, 'built rush');
   const builtFetches = [];
   builtPage.on('request', (req) => { if (ENCODER.test(req.url()) || req.url().includes(encoderFile)) builtFetches.push(req.url()); });
@@ -166,7 +205,8 @@ try {
   check(builtErrors.length === 0, builtErrors.join('\n'));
   await builtPage.close();
 
-  console.log(`lazy export ok: ${finished} after ${liveSecs.toFixed(1)} s on the dev page, `
+  const note = engine === 'firefox' ? ' with WebCodecs removed' : '';
+  console.log(`lazy export ok on ${engine}${note}: ${finished} after ${liveSecs.toFixed(1)} s on the dev page, `
     + `${encoderFetches.length} encoder request(s) only at the click, progress 1; `
     + `${quiet.length + 1} game pages opened without fetching it.`);
   console.log(`  built in ${((Date.now() - builtAt) / 1000).toFixed(1)} s: ${pages.length} pages served, none references `

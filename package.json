@@ -21,6 +21,7 @@
     "exporttest": "node scripts/exportcheck.mjs",
     "smoketest": "node scripts/smoke.mjs",
     "lazyexport": "node scripts/lazyexport.mjs",
+    "lazyexport:firefox": "node scripts/lazyexport.mjs firefox",
     "buildcheck": "node scripts/buildcheck.mjs",
     "catchsoundcheck": "node scripts/catchsoundcheck.mjs",
     "sourcetest": "tsx scripts/sourcetest.ts",
