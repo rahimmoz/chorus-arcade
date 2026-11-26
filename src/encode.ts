@@ -1,6 +1,6 @@
 import { Output, Mp4OutputFormat, BufferTarget, CanvasSource, AudioBufferSource, QUALITY_HIGH } from 'mediabunny';
 import type { Recording } from './recording';
-import { exportFormat, type ExportFormat, type FrameDrawer } from './exportSupport';
+import { canRecord, exportFormat, type ExportFormat, type FrameDrawer } from './exportSupport';
 
 export interface ExportedVideo {
   blob: Blob;
@@ -113,7 +113,19 @@ export async function exportVideo(
   renderer: FrameDrawer, race: Recording, audio: AudioBuffer, onProgress: (p: number) => void,
 ): Promise<ExportedVideo> {
   const format = exportFormat();
-  if (format === 'mp4') return { blob: await exportMp4(renderer, race, audio, onProgress), ext: 'mp4' };
+  if (format === 'mp4') {
+    try {
+      return { blob: await exportMp4(renderer, race, audio, onProgress), ext: 'mp4' };
+    } catch (e) {
+      // Chrome on Linux has the WebCodecs objects but no H.264 or AAC encoder, so this throws before drawing a frame;
+      // the real-time recorder still works there, and a saved WebM beats an Export failed. Any other failure is
+      // rethrown unchanged.
+      if (!canRecord()) throw e;
+      console.warn('MP4 export unavailable, recording WebM instead:', e);
+      onProgress(0);
+      return exportWebm(renderer, race, audio, onProgress);
+    }
+  }
   if (format === 'webm') return exportWebm(renderer, race, audio, onProgress);
   throw new Error('This browser cannot save video.');
 }

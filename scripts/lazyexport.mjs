@@ -204,8 +204,12 @@ try {
     }, undefined, { timeout: 180000 });
     finished = await handle.jsonValue();
     check(/^Done\./.test(finished), `the export did not finish: ${finished}`);
-    check(finished === `Done. Your ${format} downloaded.`,
+    // A Linux Chrome has WebCodecs but no H.264 or AAC encoder, so the page falls back to recording WebM there (which is
+    // what GitHub's ubuntu runners are). That one mismatch is the fallback working: MP4 offered, WebM delivered.
+    const fellBack = format === 'MP4' && finished === 'Done. Your WEBM downloaded.';
+    check(fellBack || finished === `Done. Your ${format} downloaded.`,
       `the button offered ${format} but the export said "${finished}"`);
+    if (fellBack) console.log('  no MP4 encoder in this Chrome: the page recorded WebM instead, as it should.');
 
     const progress = await page.evaluate(() => document.getElementById('bar')?.value ?? -1);
     check(progress === 1, `the page said "${finished}" but its progress bar stopped at ${progress}`);

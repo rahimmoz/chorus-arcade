@@ -12,13 +12,22 @@ export interface FrameDrawer {
   draw(frame: number): void;
 }
 
-/** MP4 is encoded frame by frame with WebCodecs. Browsers without it can record the canvas and mix in real time. */
+/**
+ * MP4 is encoded frame by frame with WebCodecs. Browsers without it can record the canvas and mix in real time. This
+ * only sees whether the WebCodecs objects exist: Chrome on Linux has them but no H.264 or AAC encoder, which is why an
+ * MP4 attempt may still throw and fall back to the recorder (see exportVideo).
+ */
 export function exportFormat(): ExportFormat | null {
   if (typeof VideoEncoder !== 'undefined' && typeof AudioEncoder !== 'undefined') return 'mp4';
-  if (typeof MediaRecorder !== 'undefined' && typeof AudioContext !== 'undefined'
-    && typeof HTMLCanvasElement !== 'undefined'
-    && typeof HTMLCanvasElement.prototype.captureStream === 'function') return 'webm';
+  if (canRecord()) return 'webm';
   return null;
+}
+
+/** True when the real-time recorder can run here: canvas capture, MediaRecorder and WebAudio. */
+export function canRecord(): boolean {
+  return typeof MediaRecorder !== 'undefined' && typeof AudioContext !== 'undefined'
+    && typeof HTMLCanvasElement !== 'undefined'
+    && typeof HTMLCanvasElement.prototype.captureStream === 'function';
 }
 
 /** True when this browser can save a video at all, by MP4 or by the real-time WebM recorder. */
