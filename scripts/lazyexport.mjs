@@ -200,18 +200,25 @@ try {
     await page.click('#export');
     const handle = await page.waitForFunction(() => {
       const status = document.getElementById('status')?.textContent?.trim() ?? '';
-      return /^Done\. Your (MP4|WEBM) downloaded\.$/.test(status) || /^Export failed/.test(status) ? status : false;
+      return /^Done\. Your (MP4|WEBM) downloaded\./.test(status) || /^Export failed/.test(status) ? status : false;
     }, undefined, { timeout: 180000 });
     finished = await handle.jsonValue();
-    check(/^Done\./.test(finished), `the export did not finish: ${finished}`);
-    // A Linux Chrome has WebCodecs but no H.264 or AAC encoder, so the page falls back to recording WebM there (which is
-    // what GitHub's ubuntu runners are). That one mismatch is the fallback working: MP4 offered, WebM delivered.
-    const fellBack = format === 'MP4' && finished === 'Done. Your WEBM downloaded.';
-    check(fellBack || finished === `Done. Your ${format} downloaded.`,
-      `the button offered ${format} but the export said "${finished}"`);
-    if (fellBack) console.log('  no MP4 encoder in this Chrome: the page recorded WebM instead, as it should.');
+    const done = /^Done\. Your (MP4|WEBM) downloaded\./.exec(finished);
+    check(!!done, `the export did not finish: ${finished}`);
+    const made = done[1];
+    // The button has to name what the visitor is about to get. WebCodecs alone is not an encoder — a Linux Chrome has it
+    // with no H.264 or AAC behind it (and GitHub's ubuntu runners are that Chrome) — so there the page must offer WebM
+    // rather than promise an MP4 and deliver a WebM. Reading the label after the export lets the probe that asks the
+    // encoders settle; the label read before the click may still be the optimistic one.
+    const shown = await page.evaluate(() => document.getElementById('export')?.textContent?.trim() ?? '');
+    check(shown === `Export ${made}`, `the export produced ${made} but the button says "${shown}"`);
+    if (made !== format) {
+      check(made === 'WEBM', `the button offered ${format} but the export produced ${made}`);
+      console.log(`  read as ${format} before the encoder probe answered, so the page recorded WebM; the button now says "${shown}".`);
+    }
 
     const progress = await page.evaluate(() => document.getElementById('bar')?.value ?? -1);
+    if (made === 'WEBM') console.log('  no MP4 encoder in this browser: the page offers and records WebM, as it should.');
     check(progress === 1, `the page said "${finished}" but its progress bar stopped at ${progress}`);
     check(encoderFetches.length > 0, 'the export finished without fetching the encoder, so it is bundled into the page again');
     const early = encoderFetches.filter((entry) => !entry.startsWith('exporting: '));

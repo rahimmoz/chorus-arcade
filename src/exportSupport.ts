@@ -35,6 +35,42 @@ export function canExport(): boolean {
   return exportFormat() !== null;
 }
 
+/** The line a page shows when Export is going to record in real time instead of encoding an MP4. */
+const RECORDING_NOTE = 'No MP4 encoder here, so Export records a WebM clip in real time. Keep this tab visible.';
+
+/** The AVC profiles the muxer may ask for at this size: baseline and high. */
+const AVC_CONFIGS: VideoEncoderConfig[] = [
+  { codec: 'avc1.42001f', width: 1080, height: 1920, bitrate: 12_000_000, framerate: 60 },
+  { codec: 'avc1.640028', width: 1080, height: 1920, bitrate: 12_000_000, framerate: 60 },
+];
+
+/**
+ * What this browser can really make. The WebCodecs objects are not an encoder: Chrome on Linux has them with no H.264 or
+ * AAC encoder behind them, so a page that trusted them would offer an MP4 and then hand over a WebM. This asks the
+ * encoders themselves and answers the recorder when they say no.
+ */
+async function detectFormat(): Promise<ExportFormat | null> {
+  if (exportFormat() !== 'mp4') return exportFormat();
+  try {
+    const video = await Promise.all(AVC_CONFIGS.map((config) => VideoEncoder.isConfigSupported(config)));
+    const audio = await AudioEncoder.isConfigSupported({
+      codec: 'mp4a.40.2', sampleRate: 44100, numberOfChannels: 2, bitrate: 192_000,
+    });
+    if (audio.supported && video.some((result) => result.supported)) return 'mp4';
+  } catch {
+    // An encoder that cannot answer the question is an encoder that cannot encode.
+  }
+  return canRecord() ? 'webm' : null;
+}
+
+let probed: Promise<ExportFormat | null> | null = null;
+
+/** detectFormat, asked once per page: the button label and saveClip's wording both come from this answer. */
+export function probedFormat(): Promise<ExportFormat | null> {
+  probed ??= detectFormat();
+  return probed;
+}
+
 /** Downloads a finished clip. */
 function download(blob: Blob, filename: string): void {
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: filename });
@@ -52,11 +88,21 @@ export function prepareExportButton(
   say: (line: string) => void,
   noEncoder = 'This browser cannot save video. Previews still work; use Chrome, Edge, Safari or Firefox to export.',
 ): ExportFormat | null {
+  const label = (format: ExportFormat | null) => {
+    button.textContent = format === 'webm' ? 'Export WebM' : format === 'mp4' ? 'Export MP4' : 'Export video';
+    button.title = format === 'webm' ? 'Records a WebM clip in real time; keep this tab visible.' : '';
+  };
   const format = exportFormat();
-  button.textContent = format === 'webm' ? 'Export WebM' : format === 'mp4' ? 'Export MP4' : 'Export video';
-  button.title = format === 'webm' ? 'Records a WebM clip in real time; keep this tab visible.' : '';
-  if (format === 'webm') say('No MP4 encoder here, so Export records a WebM clip in real time. Keep this tab visible.');
+  label(format);
+  if (format === 'webm') say(RECORDING_NOTE);
   else if (!format) say(noEncoder);
+  else void probedFormat().then((real) => {
+    // WebCodecs but no encoder underneath it, as on Linux Chrome: relabel before the first click, so the button never
+    // promises a format this browser cannot make, and say why the file will be a WebM.
+    if (real === 'mp4') return;
+    label(real);
+    say(real === 'webm' ? RECORDING_NOTE : noEncoder);
+  });
   return format;
 }
 
@@ -76,7 +122,8 @@ export interface ClipExport {
  * The encoder is fetched here, so browsing, building or replaying a clip never loads it.
  */
 export async function saveClip(o: ClipExport): Promise<void> {
-  const verb = exportFormat() === 'webm' ? 'Recording' : 'Rendering';
+  const format = await probedFormat();
+  const verb = format === 'webm' ? 'Recording' : 'Rendering';
   o.bar.hidden = false;
   try {
     const audio = await o.mix();
@@ -86,7 +133,9 @@ export async function saveClip(o: ClipExport): Promise<void> {
       o.status(`${verb} video… ${Math.round(p * 100)}%`);
     });
     download(blob, `${o.filename}.${ext}`);
-    o.status(`Done. Your ${ext.toUpperCase()} downloaded.`);
+    o.status(ext === 'webm' && format !== 'webm'
+      ? 'Done. Your WEBM downloaded. This browser has no MP4 encoder, so it recorded the clip in real time.'
+      : `Done. Your ${ext.toUpperCase()} downloaded.`);
   } catch (e) {
     console.error(e);
     o.status('Export failed. Try a shorter clip, or use a recent Chrome, Edge, Safari or Firefox.');

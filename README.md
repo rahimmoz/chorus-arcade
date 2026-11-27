@@ -44,10 +44,11 @@ fails if any game page fetched the encoder, if the encoder chunk was fetched at 
 export never reaches its done status with a full progress bar, so the lazy split cannot quietly regress. It needs Chrome or Edge (set `CHROME_PATH` if they
 live somewhere unusual) and the whole gate takes about a minute. That pass also builds the site, serves `dist/` and
 checks that no built page references or fetches the encoder chunk, so the production half of the split is covered too.
-The Firefox and WebKit passes are separate (`npm run lazyexport:firefox`, `npm run lazyexport:webkit`) because they need
-those browsers and those passes run outside Chrome; the Pages workflow runs both on every push, so they cannot rot. The other browser checks (`smoketest`, `exporttest`,
-`buildcheck`, `catchsoundcheck`) stay separate because they are the slow ones; `simtest` and `buildtest` are
-calibration loggers that print timings rather than assert, so they are not a gate.
+The Firefox and WebKit passes are separate (`npm run lazyexport:firefox`, `npm run lazyexport:webkit`) and local-only: a
+headless Linux Firefox has no audio device, so its real-time export cannot run on a runner. The Pages workflow runs
+`npm test` and `npm run smoketest` on every push; the other browser checks (`exporttest`, `buildcheck`,
+`catchsoundcheck`) stay local because they are the slow ones, and `simtest`/`buildtest` are calibration loggers that
+print timings rather than assert, so they are not a gate.
 
 TypeScript 7's compiler is a signed native binary in an optional platform package. If antivirus software quarantines
 it, `npm run typecheck` and `npm run build` detect the missing file and restore only that package from npm, without
@@ -57,6 +58,9 @@ changing `package.json` or the lockfile. If it keeps disappearing, exclude the p
 Export prefers WebCodecs: a recent Chrome or Edge (Safari 26+ should also work) encodes an MP4 frame by frame.
 Browsers without it fall back to recording a WebM clip in real time from the canvas and the mix, so keep the tab
 visible while it records — current Firefox ships WebCodecs too, so the fallback is for older or stripped-down builds. If neither API is available, the export button is disabled and previews still work.
+The button names the file the visitor will actually get: the page asks the encoders, not just for the WebCodecs
+objects, so a Chrome on Linux — which has `VideoEncoder`/`AudioEncoder` but no H.264 or AAC encoder behind them —
+reads **Export WebM**, and its finished line says it recorded a WebM because this browser has no MP4 encoder.
 `npm run lazyexport:firefox` runs the export pass in Playwright's Firefox (`npx playwright-core install firefox`
 fetches it) with WebCodecs removed, so the fallback — Firefox's own MediaRecorder, canvas capture and WebAudio — is
 exercised in a second engine instead of only as a branch inside Chrome. It asserts that the button offers **Export
@@ -245,8 +249,9 @@ grid's telegraphs and blasts, determinism, pressure scaling and rigging headless
 
 The build is static, so any static host works, and `base: './'` means the same `dist/` runs at a project page
 (`https://you.github.io/marblecut/`) or on a custom domain. The repo ships a GitHub Pages workflow:
-`.github/workflows/deploy.yml` runs `npm test`, the Firefox and WebKit export passes and `npm run build` on every push
-to `main`, then publishes `dist/`.
+`.github/workflows/deploy.yml` runs `npm test`, `npm run smoketest` and `npm run build` on every push to `main`, then
+publishes `dist/`. The smoke pass is what guards the built 404 at a sub-path: GitHub Pages answers a missing URL with
+`404.html` but keeps the address, so a relative link there would resolve inside the folder that does not exist.
 
 1. Push the repo to GitHub, then set Settings → Pages → Source to **GitHub Actions**.
 2. The first push runs the gate (the runner image has Chrome) and publishes the site.

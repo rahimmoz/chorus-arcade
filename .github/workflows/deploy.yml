@@ -22,6 +22,10 @@ jobs:
       # stay off CI on purpose — a headless Linux Firefox has no audio device, so its real-time export cannot run on a
       # runner. Run `npm run lazyexport:firefox` and `npm run lazyexport:webkit` locally instead.
       - run: npm test
+      # The smoke pass opens the shelf, every game and the legal pages in headless Chrome, then serves the built site
+      # the way Pages does and loads the built 404 at a sub-path no page is written for: Pages keeps the visitor's
+      # address, so './support.html' inside that 404 would point into the missing folder. No other check sees that.
+      - run: npm run smoketest
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
