@@ -211,7 +211,8 @@ try {
     // rather than promise an MP4 and deliver a WebM. Reading the label after the export lets the probe that asks the
     // encoders settle; the label read before the click may still be the optimistic one.
     const shown = await page.evaluate(() => document.getElementById('export')?.textContent?.trim() ?? '');
-    check(shown === `Export ${made}`, `the export produced ${made} but the button says "${shown}"`);
+    const wanted = made === 'MP4' ? 'Export MP4' : 'Export WebM';
+    check(shown === wanted, `the export produced ${made}, so the button should say "${wanted}", but it says "${shown}"`);
     if (made !== format) {
       check(made === 'WEBM', `the button offered ${format} but the export produced ${made}`);
       console.log(`  read as ${format} before the encoder probe answered, so the page recorded WebM; the button now says "${shown}".`);
