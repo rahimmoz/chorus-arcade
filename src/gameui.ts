@@ -89,7 +89,7 @@ const MARKUP = `
 </header>
 
 <section>
-  <h2>Song <span class="opt">optional</span></h2>
+  <h2>Song <span class="opt">or voice tracks</span></h2>
   <label class="drop" id="songDrop">
     <input type="file" id="songFile" accept="audio/*" hidden />
     <span id="songLabel">Choose an audio file, or drop it here</span>
@@ -100,10 +100,8 @@ const MARKUP = `
     </label>
     <button type="button" id="songUrlLoad">Load</button>
   </div>
-  <p class="hint">Type a song name to search iTunes and pick its official 30-second preview; a YouTube or Spotify track
-    link opens the same picker, after reading the page title. The preview is decoded in memory, with no file saved, and
-    a YouTube link also sets the cover art from the video's first frame. A direct link must point straight at an audio
-    file on a host that allows cross-origin audio, and you can leave off https://: example.com/song.mp3 works.</p>
+  <p class="hint">A song is all you need; voices are optional. Search for an official 30-second iTunes preview, or drop
+    in a file — nothing is uploaded.</p>
   <p class="hint preview-note" id="previewNote" hidden></p>
   <div class="cover-art" id="coverBox" hidden>
     <canvas id="coverCanvas" width="96" height="96" aria-label="Cover art preview"></canvas>
@@ -116,6 +114,9 @@ const MARKUP = `
   <details class="more-ways" id="moreWays">
     <summary>More ways to load music (backups)</summary>
     <p class="hint">Each backup keeps the audio in memory too. Try the 30-second preview first if it fits.</p>
+    <p class="hint">A YouTube or Spotify track link opens the preview picker after reading the page title, and a YouTube
+      link also sets the cover art from the first frame. A direct link must point straight at an audio file on a host
+      that allows cross-origin audio; the https:// is optional, so example.com/song.mp3 works.</p>
     <div class="row">
       <button type="button" class="ghost" id="tabCapture">Capture from a tab</button>
       <button type="button" class="ghost" id="helperLoad">Load with local yt-dlp</button>
@@ -128,6 +129,7 @@ const MARKUP = `
     <p class="hint" id="backupStatus" role="status"></p>
   </details>
   <canvas id="wave" width="800" height="96" aria-label="Waveform. Click to move the clip start."></canvas>
+  <p class="hint" id="waveEmpty">The waveform appears once a song or a voice track is loaded.</p>
   <div class="row">
     <label>Clip length
       <select id="len"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select>
@@ -139,26 +141,11 @@ const MARKUP = `
   <label>Voice effect on the song <select id="songPreset" aria-describedby="songPresetHint"></select></label>
   <p class="hint" id="songPresetHint">Load a song first: this effect processes the song, so it stays off until there is
     one. A character's own preset takes the song over while they hold the mic; Clean falls back to this effect.</p>
-  <p class="hint">No song to add? Skip this and give each character a track under the next section. With no song, the
-    leading character's own track is the soundtrack, and Starts at scrubs every track up to the longest one.</p>
+  <p class="hint">No song? Skip it and give each character a track under Racers. Their track is then the soundtrack, and
+    Starts at scrubs every track.</p>
   <label>On-screen title <input type="text" id="title" placeholder="Song name" maxlength="60" /></label>
 </section>
 
-<section>
-  <h2>Lyrics <span class="opt">optional</span></h2>
-  <textarea id="lrc" rows="5" spellcheck="false" placeholder="[00:12.30] First line of the lyrics&#10;[00:16.80] Second line"></textarea>
-  <div class="row">
-    <button type="button" class="ghost" id="findLyrics">Find lyrics</button>
-    <button type="button" class="ghost" id="lrcFile">Load .lrc file</button>
-    <label class="grow">Shift <output id="shiftOut">0.0 s</output>
-      <input type="range" id="shift" min="-5" max="5" step="0.1" value="0" />
-    </label>
-  </div>
-  <p class="hint" id="lyricNote" hidden></p>
-  <ul id="lyricHits" class="source-results"></ul>
-  <p class="hint" id="lrcInfo">Paste synced lyrics in LRC format: lines that start with a [mm:ss.xx] timestamp. Lyric
-    sites such as lrclib.net have them.</p>
-</section>
 
 <section>
   <h2 id="racersTitle">Racers</h2>
@@ -183,6 +170,22 @@ const MARKUP = `
     <input type="range" id="backing" min="0" max="100" value="100" />
   </label>
   <p class="hint" id="gameHint"></p>
+</section>
+
+<section>
+  <h2>Lyrics <span class="opt">optional</span></h2>
+  <textarea id="lrc" rows="5" spellcheck="false" placeholder="[00:12.30] First line of the lyrics&#10;[00:16.80] Second line"></textarea>
+  <div class="row">
+    <button type="button" class="ghost" id="findLyrics">Find lyrics</button>
+    <button type="button" class="ghost" id="lrcFile">Load .lrc file</button>
+    <label class="grow">Shift <output id="shiftOut">0.0 s</output>
+      <input type="range" id="shift" min="-5" max="5" step="0.1" value="0" />
+    </label>
+  </div>
+  <p class="hint" id="lyricNote" hidden></p>
+  <ul id="lyricHits" class="source-results"></ul>
+  <p class="hint" id="lrcInfo">Paste synced lyrics in LRC format: lines that start with a [mm:ss.xx] timestamp. Lyric
+    sites such as lrclib.net have them. Lyrics come last because they are optional and need a song to time against.</p>
 </section>`;
 
 const PREVIEW_DIALOG = `
@@ -446,6 +449,8 @@ export class GamePanel {
     const c = wave.getContext('2d')!;
     c.clearRect(0, 0, wave.width, wave.height);
     const buf = this.timeline;
+    const empty = this.q<HTMLElement>('waveEmpty');
+    if (empty) empty.hidden = !!buf;
     if (!buf) { this.wavePeaks = null; this.waveFor = null; return; }
     let p = this.wavePeaks;
     // Cached per buffer: this redraws on every scrub step and racer edit, and peaks() scans the whole track.

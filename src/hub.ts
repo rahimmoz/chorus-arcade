@@ -1,5 +1,6 @@
 import '@fontsource-variable/bricolage-grotesque';
 import './hub.css';
+import { probedFormat } from './exportSupport';
 import { GAMES } from './games';
 import { LIVE_TIPS } from './tips';
 
@@ -47,3 +48,18 @@ for (const tip of LIVE_TIPS) {
   tipsCtaLinks.append(link);
 }
 document.getElementById('tipsCta')!.hidden = LIVE_TIPS.length === 0;
+
+// Tell a visitor up front what their browser can save. The probe is the same one the Export button uses, so the
+// landing page cannot promise an MP4 that this browser will hand over as a WebM.
+const browserCheck = document.getElementById('browserCheck');
+if (browserCheck) {
+  void probedFormat().then((format) => {
+    browserCheck.textContent = format === 'mp4'
+      ? 'This browser can export MP4 — 1080×1920, no watermark.'
+      : format === 'webm'
+        ? 'This browser has no MP4 encoder, so Export saves a WebM clip in real time. Keep the tab visible.'
+        : 'This browser cannot save video. Chrome, Edge or Safari 26+ can; previews still work here.';
+  }).catch(() => {
+    browserCheck.textContent = 'Browser check unavailable — the games still work.';
+  });
+}

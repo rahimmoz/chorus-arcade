@@ -1,5 +1,7 @@
 # MarbleCut Arcade
 
+**Live: [rahimmoz.github.io/marblecut](https://rahimmoz.github.io/marblecut/)** — free, no account, no watermark, and everything runs in the browser.
+
 Marble Race is the first game in MarbleCut Arcade: a free, browser-only maker for music videos where the winner
 sings. Drop in a song (or paste a direct audio link), name
 the marbles, and export a 1080×1920 MP4 where the marble in the lead is the one "singing". The song is optional:
@@ -262,19 +264,16 @@ origins, so a hosted page cannot use it. Previews, tab capture, Internet Archive
 
 ### Link previews
 
-The shelf, the support page and all five game pages carry Open Graph and Twitter card tags plus a `theme-color` matching
-the shelf's background (`#e9e7f4`), so a pasted `race.html` or `rush.html` link previews with that game's title and pitch
-instead of a bare URL. They deliberately carry no `og:url` or
-`og:image`: both have to be absolute, and the published origin is not known at build time, so a relative one would just
-be ignored. Once the site has an address, add these to both `<head>`s — and switch the card to `summary_large_image` if
-you ship an image:
+Every shareable page — the shelf, the support and legal pages and all five game pages — carries Open Graph and Twitter
+card tags plus a `theme-color` matching the shelf's background (`#e9e7f4`), so a pasted `race.html` or `rush.html` link
+previews with that game's title instead of a bare URL. They also carry an absolute `og:url`, an `og:image` and a
+canonical link, and the card is `summary_large_image`. The URLs point at the GitHub Pages origin
+(`https://rahimmoz.github.io/marblecut/`); when the site moves to a custom domain, update them in the page heads and
+in `public/robots.txt` and `public/sitemap.xml`.
 
-```html
-<meta property="og:url" content="https://you.github.io/marblecut/" />
-<meta property="og:image" content="https://you.github.io/marblecut/og.png" />
-<meta name="twitter:image" content="https://you.github.io/marblecut/og.png" />
-<meta name="twitter:card" content="summary_large_image" />
-```
+`public/og.png` (1200×630) and `public/hero.jpg` are real race frames, not stock art. `npm run ogimage` redraws both;
+commit the result after a visual or renderer change so the share card never shows a version of the game that no longer
+exists.
 
 ### For visitors
 

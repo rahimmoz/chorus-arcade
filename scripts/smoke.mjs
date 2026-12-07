@@ -56,18 +56,35 @@ try {
    * A page meant to be shared has to carry its preview tags. Nothing in the dev server or the build enforces them, so
    * without this a new page would ship as a bare link, which no other check here would notice.
    */
-  const checkPreviewTags = async (page, label) => {
+  const checkPreviewTags = async (page, label, absolute = true) => {
     const tags = await page.evaluate(() => ({
       ogTitle: document.querySelector('meta[property="og:title"]')?.getAttribute('content')?.trim() ?? '',
       card: document.querySelector('meta[name="twitter:card"]')?.getAttribute('content')?.trim() ?? '',
       theme: document.querySelector('meta[name="theme-color"]')?.getAttribute('content')?.trim() ?? '',
+      ogUrl: document.querySelector('meta[property="og:url"]')?.getAttribute('content')?.trim() ?? '',
+      ogImage: document.querySelector('meta[property="og:image"]')?.getAttribute('content')?.trim() ?? '',
+      twitterImage: document.querySelector('meta[name="twitter:image"]')?.getAttribute('content')?.trim() ?? '',
+      canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href')?.trim() ?? '',
     }));
-    const missing = [
+    const required = [
       ['og:title', tags.ogTitle],
       ['twitter:card', tags.card],
       ['theme-color', tags.theme],
-    ].filter(([, value]) => !value).map(([name]) => name);
+    ];
+    // The 404 is deliberately not a shareable page: it keeps its own inline head and has no canonical URL.
+    if (absolute) required.push(
+      ['og:url', tags.ogUrl],
+      ['og:image', tags.ogImage],
+      ['twitter:image', tags.twitterImage],
+      ['link rel=canonical', tags.canonical],
+    );
+    const missing = required.filter(([, value]) => !value).map(([name]) => name);
     check(missing.length === 0, `${label}: missing share-preview tags (${missing.join(', ')})`);
+    if (!absolute) return;
+    check(tags.card === 'summary_large_image', `${label}: twitter:card is "${tags.card}", not summary_large_image`);
+    check(/^https:\/\//.test(tags.ogUrl), `${label}: og:url is not absolute (${tags.ogUrl})`);
+    check(/^https:\/\//.test(tags.ogImage), `${label}: og:image is not absolute (${tags.ogImage})`);
+    check(tags.canonical === tags.ogUrl, `${label}: canonical (${tags.canonical}) and og:url (${tags.ogUrl}) disagree`);
   };
 
   // The shelf is the list of games: whatever cards the hub renders is what this test covers, so a new game in
@@ -120,7 +137,7 @@ try {
       const legalPage = await browser.newPage();
       const legalErrors = watch(legalPage, legal);
       await legalPage.goto(new URL(legal, hub).href, { waitUntil: 'load', timeout: 30000 });
-      await checkPreviewTags(legalPage, legal);
+      await checkPreviewTags(legalPage, legal, legal !== '404.html');
       const back = await legalPage.evaluate(() => [...document.querySelectorAll('a')]
         .some((a) => ['/', './', './index.html'].includes(a.getAttribute('href') ?? '')));
       check(back, `${legal}: no way back to the arcade`);

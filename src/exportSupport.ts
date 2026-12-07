@@ -90,7 +90,11 @@ export function prepareExportButton(
 ): ExportFormat | null {
   const label = (format: ExportFormat | null) => {
     button.textContent = format === 'webm' ? 'Export WebM' : format === 'mp4' ? 'Export MP4' : 'Export video';
-    button.title = format === 'webm' ? 'Records a WebM clip in real time; keep this tab visible.' : '';
+    button.title = format === 'webm'
+      ? 'Records a WebM clip in real time; keep this tab visible.'
+      : format === 'mp4'
+        ? 'Encodes a 1080×1920 MP4 on this device.'
+        : 'This browser cannot save video.';
   };
   const format = exportFormat();
   label(format);

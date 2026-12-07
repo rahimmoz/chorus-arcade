@@ -116,7 +116,7 @@ function invalidate(message: string): void {
 async function build(): Promise<void> {
   if (busy) return;
   const buf = panel.timeline;
-  if (!buf) { status('Add a song, or give a racer a voice track, then build.'); return; }
+  if (!buf) { status('Type a song name above and press Load — or add a voice track to at least one racer.'); return; }
   stop();
   live = false; held = false;
   building = true; cancelNote = '';
@@ -328,6 +328,6 @@ const exportBackend = prepareExportButton($('export') as HTMLButtonElement, stat
 void panel.ready.then(() => {
   if (!exportBackend) return;
   if (!level) status(exportBackend === 'webm'
-    ? 'Add a song, then build the level. Export records WebM in real time.'
-    : 'Add a song, then build the level.');
+    ? 'Type a song name above and press Load — or add a voice track. Export records WebM in real time.'
+    : 'Type a song name above and press Load — or add a voice track.');
 });

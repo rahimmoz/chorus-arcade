@@ -133,7 +133,7 @@ $('build').addEventListener('click', async () => {
   const source = panel.timeline;
   if (busy) return;
   if (!source) {
-    status('Add a song, or give at least one racer a voice track, then build.');
+    status('Type a song name above and press Load — or add a voice track to at least one racer.');
     return;
   }
   stopPreview();

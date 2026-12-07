@@ -29,7 +29,8 @@
     "subtest": "tsx scripts/subtest.ts",
     "helpertest": "tsx scripts/helpertest.ts",
     "audio-helper": "node scripts/audio-helper.mjs",
-    "frames": "tsx scripts/frame.ts"
+    "frames": "tsx scripts/frame.ts",
+    "ogimage": "tsx scripts/ogimage.ts"
   },
   "keywords": [],
   "author": "",

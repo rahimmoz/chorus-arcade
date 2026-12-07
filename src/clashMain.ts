@@ -173,7 +173,7 @@ function invalidate(message: string): void {
 async function build(): Promise<void> {
   if (busy) return;
   const buf = panel.timeline;
-  if (!buf) { status('Add a song, or give a fighter a voice track, then build.'); return; }
+  if (!buf) { status('Type a song name above and press Load — or add a voice track to at least one fighter.'); return; }
   stop();
   building = true; cancelNote = '';
   setBusy(true, true);
