@@ -1,0 +1,39 @@
+name: Bug report
+description: Something broke, looked wrong, or confused you in MarbleCut.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Please do not paste private audio, faces or personal details.
+        The Feedback dialog's **Copy page details** button gives you the page and browser lines to paste below.
+  - type: input
+    id: page
+    attributes:
+      label: Where did it happen?
+      placeholder: https://rahimmoz.github.io/marblecut/race.html
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Chrome 142 on Windows 11
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Load ...
+        3. Press ...
+  - type: input
+    id: format
+    attributes:
+      label: What did the Export button say? (optional)
+      placeholder: Export MP4 / Export WebM / Export video

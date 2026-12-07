@@ -126,6 +126,8 @@ h2 {
 }
 .steps h3 { margin: 0 0 8px; font-size: 1.04rem; letter-spacing: -0.01em; }
 .steps p { margin: 0; font-size: 0.9rem; line-height: 1.55; color: var(--muted); }
+.steps-more { margin: 18px 0 0; font-size: 0.9rem; line-height: 1.5; color: var(--muted); }
+.steps-more a { color: var(--accent); font-weight: 700; }
 
 /* ---------- Game cards (the existing shelf art, unchanged) ---------- */
 #shelf {

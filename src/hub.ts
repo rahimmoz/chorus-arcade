@@ -1,6 +1,7 @@
 import '@fontsource-variable/bricolage-grotesque';
 import './hub.css';
 import { probedFormat } from './exportSupport';
+import { mountFeedback } from './feedback';
 import { GAMES } from './games';
 import { LIVE_TIPS } from './tips';
 
@@ -63,3 +64,5 @@ if (browserCheck) {
     browserCheck.textContent = 'Browser check unavailable — the games still work.';
   });
 }
+
+mountFeedback();

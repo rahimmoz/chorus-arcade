@@ -1,0 +1,89 @@
+/* Feedback is mounted on the shelf, the guide, support, legal and every game page, so these styles carry their own
+   colours rather than assuming a page's theme. */
+
+.feedback-fab {
+  position: fixed; right: 20px; bottom: 22px; z-index: 60;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 15px; border: 1.5px solid #d5d2e8; border-radius: 999px;
+  background: #fff; color: #1a1838;
+  font: 600 0.84rem/1 "Bricolage Grotesque Variable", system-ui, sans-serif;
+  box-shadow: 0 12px 28px rgba(26, 24, 56, 0.16);
+  cursor: pointer; transition: border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+.feedback-fab svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.feedback-fab:hover { border-color: #3a46ff; color: #3a46ff; transform: translateY(-1px); }
+
+.feedback-foot {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 0; border: 0; background: none;
+  color: inherit; font: inherit; font-size: 0.85rem; font-weight: 600;
+  cursor: pointer;
+}
+.feedback-foot:hover { color: #fff; text-decoration: underline; }
+
+/* Pages without a game action bar float the button; reserve footer room so it never sits on a link. */
+body:has(> .feedback-fab) .site-foot { padding-right: 150px; }
+
+.feedback-dialog {
+  width: min(510px, calc(100vw - 32px)); max-height: min(90vh, 720px);
+  margin: auto; padding: 24px; overflow: auto;
+  border: 1.5px solid #d5d2e8; border-radius: 22px;
+  background: #fff; color: #1a1838;
+  font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  box-shadow: 0 30px 80px rgba(11, 12, 31, 0.35);
+}
+.feedback-dialog[open] { animation: feedback-in 0.16s ease-out; }
+.feedback-dialog::backdrop { background: rgba(11, 12, 31, 0.55); backdrop-filter: blur(3px); }
+@keyframes feedback-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feedback-dialog[open] { animation: none; }
+}
+
+.feedback-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.feedback-kicker {
+  margin: 0 0 5px; color: #3a46ff; font-size: 0.68rem; font-weight: 800;
+  letter-spacing: 0.14em; text-transform: uppercase;
+}
+.feedback-head h2 { margin: 0; font-size: 1.4rem; line-height: 1.1; letter-spacing: -0.025em; }
+.feedback-close {
+  flex: 0 0 auto; padding: 0 2px; border: 0; background: none;
+  color: #66638a; font: 400 1.6rem/1 system-ui, sans-serif; cursor: pointer;
+}
+.feedback-close:hover { color: #1a1838; }
+.feedback-lede { margin: 12px 0 18px; color: #66638a; font-size: 0.9rem; line-height: 1.5; }
+.feedback-options { display: grid; gap: 10px; }
+.feedback-option {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px; border: 1.5px solid #d5d2e8; border-radius: 14px;
+  color: inherit; text-decoration: none; transition: border-color 0.16s ease, background 0.16s ease;
+}
+.feedback-option:hover { border-color: #3a46ff; background: #f8f7ff; }
+.feedback-emoji { flex: 0 0 auto; font-size: 1.25rem; line-height: 1.15; }
+.feedback-option strong { display: block; font-size: 0.95rem; }
+.feedback-option small { display: block; margin-top: 2px; color: #66638a; font-size: 0.8rem; line-height: 1.4; }
+.feedback-copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.feedback-copy {
+  padding: 8px 12px; border: 1.5px solid #d5d2e8; border-radius: 999px;
+  background: #f8f7ff; color: #1a1838; font: inherit; font-size: 0.78rem; font-weight: 700;
+  cursor: pointer;
+}
+.feedback-copy:hover { border-color: #3a46ff; color: #3a46ff; }
+.feedback-copied { color: #3a46ff; font-size: 0.78rem; font-weight: 600; }
+.feedback-debug {
+  max-height: 130px; margin: 10px 0 0; padding: 10px; overflow: auto;
+  border-radius: 8px; background: #f4f2ff; color: #3c3a5a;
+  font: 0.72rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap;
+  user-select: all;
+}
+.feedback-debug[hidden] { display: none; }
+.feedback-note { margin: 14px 0 0; color: #66638a; font-size: 0.78rem; line-height: 1.5; }
+.feedback-note a { color: #3a46ff; font-weight: 600; }
+
+@media (max-width: 640px) {
+  .feedback-fab { right: 14px; bottom: 14px; padding: 9px 13px; font-size: 0.8rem; }
+  .feedback-dialog { padding: 20px; }
+  body:has(> .feedback-fab) .site-foot { padding-right: 0; padding-bottom: 78px; }
+}

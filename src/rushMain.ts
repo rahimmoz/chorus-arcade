@@ -1,5 +1,6 @@
 import '@fontsource-variable/bricolage-grotesque';
 import './style.css';
+import { mountFeedback } from './feedback';
 import { envelope } from './audio';
 import { beatGrid } from './beat';
 import { buildRushInWorker } from './buildClient';
@@ -266,3 +267,5 @@ void panel.ready.then(() => {
     renderer.draw(0);
   }
 });
+
+mountFeedback();

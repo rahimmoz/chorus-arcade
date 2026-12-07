@@ -1,5 +1,6 @@
 import '@fontsource-variable/bricolage-grotesque';
 import './style.css';
+import { mountFeedback } from './feedback';
 import { envelope } from './audio';
 import { beatGrid } from './beat';
 import { buildOnbeatInWorker } from './buildClient';
@@ -331,3 +332,5 @@ void panel.ready.then(() => {
     ? 'Type a song name above and press Load — or add a voice track. Export records WebM in real time.'
     : 'Type a song name above and press Load — or add a voice track.');
 });
+
+mountFeedback();

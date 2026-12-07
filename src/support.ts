@@ -1,6 +1,7 @@
 import '@fontsource-variable/bricolage-grotesque';
 import './hub.css';
 import './support.css';
+import { mountFeedback } from './feedback';
 import { LIVE_TIPS } from './tips';
 
 const list = document.getElementById('tips')!;
@@ -27,3 +28,5 @@ for (const tip of LIVE_TIPS) {
 
   list.append(item);
 }
+
+mountFeedback();

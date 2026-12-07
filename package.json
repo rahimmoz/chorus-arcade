@@ -30,7 +30,8 @@
     "helpertest": "tsx scripts/helpertest.ts",
     "audio-helper": "node scripts/audio-helper.mjs",
     "frames": "tsx scripts/frame.ts",
-    "ogimage": "tsx scripts/ogimage.ts"
+    "ogimage": "tsx scripts/ogimage.ts",
+    "guideshots": "node scripts/guide-shots.mjs"
   },
   "keywords": [],
   "author": "",

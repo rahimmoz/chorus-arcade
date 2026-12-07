@@ -1,5 +1,6 @@
 import '@fontsource-variable/bricolage-grotesque';
 import './style.css';
+import { mountFeedback } from './feedback';
 import { envelope } from './audio';
 import { buildRaceInWorker } from './buildClient';
 import { canExport, prepareExportButton, saveClip } from './exportSupport';
@@ -205,3 +206,5 @@ $('export').addEventListener('click', async () => {
 });
 
 prepareExportButton($('export') as HTMLButtonElement, status);
+
+mountFeedback();

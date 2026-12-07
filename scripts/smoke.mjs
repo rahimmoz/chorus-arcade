@@ -101,6 +101,7 @@ try {
     })));
     const supportHref = await page.evaluate(() => document.querySelector('a.support-link')?.getAttribute('href') ?? '');
     const footerHrefs = await page.evaluate(() => [...document.querySelectorAll('.site-foot a')].map((a) => a.getAttribute('href') ?? ''));
+    const guideLinks = await page.evaluate(() => [...document.querySelectorAll('a[href*="how-to-make-a-marble-race-video.html"]')].length);
     await checkPreviewTags(page, 'hub');
     await page.close();
     check(errors.length === 0, errors.join('\n'));
@@ -117,7 +118,8 @@ try {
     for (const wanted of ['support.html', 'privacy.html', 'terms.html']) {
       check(footerHrefs.some((href) => href.endsWith(wanted)), `the shelf footer does not link to ${wanted}`);
     }
-    log.push(`hub: ${games.length} games on the shelf`);
+    check(guideLinks >= 2, `the shelf links to the guide ${guideLinks} time(s); expected the steps and the FAQ`);
+    log.push(`hub: ${games.length} games on the shelf, guide linked from steps and FAQ`);
 
     // The Support page is not a game, so the shelf's cards do not cover it: it gets its own pass. Every tip it lists
     // has to be a real https link, and with none configured the page has to say so instead of offering a dead card.
@@ -144,6 +146,75 @@ try {
       check(legalErrors.length === 0, legalErrors.join('\n'));
       await legalPage.close();
       log.push(`${legal}: loaded, share tags, links back`);
+    }
+
+    // The how-to guide is a share entry point of its own: it has to load, carry the preview tags, show its real
+    // screenshots and open the feedback dialog. No other check visits this page, so a broken image or a dialog that
+    // never opens would otherwise ship silently.
+    {
+      const page = await browser.newPage();
+      const errors = watch(page, 'guide');
+      await page.goto(new URL('how-to-make-a-marble-race-video.html', base).href, { waitUntil: 'load', timeout: 30000 });
+      await checkPreviewTags(page, 'guide');
+      const title = await page.title();
+      check(/marble race video/i.test(title), `guide: the title does not name the marble race video (${title})`);
+      const structure = await page.evaluate(() => ({
+        steps: document.querySelectorAll('article .step').length,
+        shots: document.querySelectorAll('article .shot img').length,
+        faq: document.querySelectorAll('.snags details').length,
+        cta: document.querySelector('.guide-cta a[href$="race.html"]')?.getAttribute('href') ?? '',
+      }));
+      check(structure.steps >= 4, `guide: only ${structure.steps} steps`);
+      check(structure.shots >= 4, `guide: only ${structure.shots} screenshots`);
+      check(structure.faq >= 4, `guide: only ${structure.faq} common-snag answers`);
+      check(structure.cta.endsWith('race.html'), 'guide: the closing CTA does not open Marble Race');
+
+      // Lazy images load only as they approach the viewport, so walk the page before requiring them.
+      const height = await page.evaluate(() => document.body.scrollHeight);
+      for (let y = 0; y < height; y += 700) {
+        await page.evaluate((y) => window.scrollTo(0, y), y);
+        await page.waitForTimeout(120);
+      }
+      await page.waitForFunction(() => [...document.querySelectorAll('article .shot img')]
+        .every((img) => img.complete && img.naturalWidth > 0), undefined, { timeout: 15000 });
+      const images = await page.evaluate(() => [...document.querySelectorAll('article .shot img')].map((img) => ({
+        src: new URL(img.src).pathname,
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+      })));
+      const broken = images.filter((img) => img.width === 0);
+      check(broken.length === 0, `guide: screenshots did not load: ${broken.map((i) => i.src).join(', ')}`);
+
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.click('.feedback-fab');
+      await page.waitForSelector('.feedback-dialog[open]', { timeout: 5000 });
+      const feedback = await page.evaluate(() => ({
+        title: document.querySelector('.feedback-dialog h2')?.textContent?.trim() ?? '',
+        links: [...document.querySelectorAll('.feedback-option')].map((a) => a.getAttribute('href') ?? ''),
+        copy: !!document.querySelector('.feedback-copy'),
+      }));
+      check(/send feedback/i.test(feedback.title), 'guide: the Feedback dialog did not open');
+      check(feedback.links.length === 2 && feedback.links.every((href) => href.includes('github.com/rahimmoz/marblecut/issues/new?template=')), `guide: the feedback options are not the two issue forms (${feedback.links.join(', ')})`);
+      check(feedback.copy, 'guide: the Feedback dialog has no page-details button');
+      await page.click('.feedback-close');
+      await page.waitForFunction(() => !document.querySelector('.feedback-dialog[open]'), undefined, { timeout: 3000 });
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(250);
+      const phone = await page.evaluate(() => {
+        const fab = document.querySelector('.feedback-fab')?.getBoundingClientRect();
+        return {
+          sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          fabOnScreen: !!fab && fab.left >= 0 && fab.top >= 0 && fab.right <= innerWidth + 0.5 && fab.bottom <= innerHeight + 0.5,
+        };
+      });
+      check(phone.sideways <= 1, `guide: the page scrolls ${phone.sideways} px sideways at 390 px`);
+      check(phone.fabOnScreen, 'guide: the Feedback button is off screen at 390 px');
+
+      await page.close();
+      check(errors.length === 0, errors.join('\n'));
+      log.push(`guide: ${structure.steps} steps, ${structure.shots} screenshots, ${structure.faq} snags, feedback dialog, 390 px pass`);
     }
 
     // GitHub Pages answers a missing URL with 404.html but leaves the address as the visitor typed it, so './support.html'
@@ -263,6 +334,12 @@ try {
     const gameSupport = await page.evaluate(() => [...document.querySelectorAll('.site-foot a')]
       .some((a) => (a.getAttribute('href') ?? '').includes('support.html')));
     check(gameSupport, `${game}: the footer has no Support link`);
+    const gameFeedback = await page.evaluate(() => ({
+      present: !!document.querySelector('.feedback-foot'),
+      floating: !!document.querySelector('.feedback-fab'),
+    }));
+    check(gameFeedback.present, `${game}: the footer has no Feedback button`);
+    check(!gameFeedback.floating, `${game}: the floating Feedback button would cover the action bar`);
     await loadSong(page, SECONDS);
     await buildClip(page);
     const extras = [];

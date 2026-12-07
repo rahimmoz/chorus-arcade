@@ -1,0 +1,25 @@
+name: Feature request
+description: Suggest a game, a control, or a way to make MarbleCut easier.
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        MarbleCut is free, open source and browser-only, so ideas that work without a server or an account fit best.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: A game format, a control, a shortcut, a clearer step — anything.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What would it help with?
+      description: A video you want to make, a step that confused you, or a group you think would use it.
+  - type: input
+    id: page
+    attributes:
+      label: Which page or game? (optional)
+      placeholder: Marble Race / Onbeat / the guide
