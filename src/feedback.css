@@ -25,7 +25,7 @@
 body:has(> .feedback-fab) .site-foot { padding-right: 150px; }
 
 .feedback-dialog {
-  width: min(510px, calc(100vw - 32px)); max-height: min(90vh, 720px);
+  width: min(510px, calc(100vw - 32px)); max-height: min(90vh, 760px);
   margin: auto; padding: 24px; overflow: auto;
   border: 1.5px solid #d5d2e8; border-radius: 22px;
   background: #fff; color: #1a1838;
@@ -53,25 +53,51 @@ body:has(> .feedback-fab) .site-foot { padding-right: 150px; }
   color: #66638a; font: 400 1.6rem/1 system-ui, sans-serif; cursor: pointer;
 }
 .feedback-close:hover { color: #1a1838; }
-.feedback-lede { margin: 12px 0 18px; color: #66638a; font-size: 0.9rem; line-height: 1.5; }
-.feedback-options { display: grid; gap: 10px; }
-.feedback-option {
-  display: flex; align-items: flex-start; gap: 12px;
-  padding: 14px; border: 1.5px solid #d5d2e8; border-radius: 14px;
-  color: inherit; text-decoration: none; transition: border-color 0.16s ease, background 0.16s ease;
+.feedback-lede { margin: 12px 0 16px; color: #66638a; font-size: 0.9rem; line-height: 1.5; }
+
+.feedback-tabs {
+  display: flex; gap: 4px; margin: 0 0 14px; padding: 4px;
+  border: 1.5px solid #e2def3; border-radius: 999px; background: #f3f2ff;
 }
-.feedback-option:hover { border-color: #3a46ff; background: #f8f7ff; }
-.feedback-emoji { flex: 0 0 auto; font-size: 1.25rem; line-height: 1.15; }
-.feedback-option strong { display: block; font-size: 0.95rem; }
-.feedback-option small { display: block; margin-top: 2px; color: #66638a; font-size: 0.8rem; line-height: 1.4; }
-.feedback-copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.feedback-tab {
+  flex: 1; padding: 8px 10px; border: 0; border-radius: 999px;
+  background: transparent; color: #66638a;
+  font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+}
+.feedback-tab:hover { color: #1a1838; }
+.feedback-tab.active { background: #fff; color: #1a1838; box-shadow: 0 2px 8px rgba(26, 24, 56, 0.08); }
+
+.feedback-field {
+  display: block; margin: 0 0 5px; color: #66638a;
+  font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+}
+.feedback-message {
+  width: 100%; min-height: 94px; padding: 10px 12px;
+  border: 1.5px solid #d5d2e8; border-radius: 12px;
+  background: #fff; color: #1a1838;
+  font: inherit; font-size: 0.9rem; line-height: 1.5; resize: vertical;
+}
+.feedback-message:focus { border-color: #3a46ff; outline: 3px solid rgba(58, 70, 255, 0.18); }
+
+.feedback-copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
 .feedback-copy {
-  padding: 8px 12px; border: 1.5px solid #d5d2e8; border-radius: 999px;
-  background: #f8f7ff; color: #1a1838; font: inherit; font-size: 0.78rem; font-weight: 700;
-  cursor: pointer;
+  padding: 8px 13px; border: 1.5px solid #3a46ff; border-radius: 999px;
+  background: #3a46ff; color: #fff;
+  font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;
 }
-.feedback-copy:hover { border-color: #3a46ff; color: #3a46ff; }
+.feedback-copy:hover { background: #2732e6; border-color: #2732e6; }
 .feedback-copied { color: #3a46ff; font-size: 0.78rem; font-weight: 600; }
+
+.feedback-actions {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 13px; padding-top: 12px; border-top: 1px solid #eceaf4;
+}
+.feedback-github { color: #3a46ff; font-size: 0.78rem; font-weight: 700; text-decoration: none; }
+.feedback-github:hover { text-decoration: underline; }
+.feedback-email-wrap { font-size: 0.78rem; font-weight: 700; }
+.feedback-email { color: #3a46ff; text-decoration: none; }
+.feedback-email:hover { text-decoration: underline; }
+
 .feedback-debug {
   max-height: 130px; margin: 10px 0 0; padding: 10px; overflow: auto;
   border-radius: 8px; background: #f4f2ff; color: #3c3a5a;

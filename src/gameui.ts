@@ -10,6 +10,7 @@ import { fetchPreviewAudio, PreviewAudioError, previewsForLink, searchItunes, ty
 import { searchLyrics, type LyricHit } from './lyrics';
 import { drawSleeve, type RacerView } from './render';
 import { clipSubs, parseLrc, type SubLine } from './subs';
+import { mountTour } from './tour';
 
 /**
  * The customisation every game in the arcade gets: a song (file, drop or direct link), a clip with a waveform scrub,
@@ -86,6 +87,7 @@ const MARKUP = `
   <a class="back" href="./">← MarbleCut Arcade</a>
   <h1 data-fill="name"></h1>
   <p data-fill="blurb"></p>
+  <button type="button" class="tour-open" id="tourOpen">Take the 60-second tour <span aria-hidden="true">→</span></button>
 </header>
 
 <section>
@@ -335,6 +337,7 @@ export class GamePanel {
     }
     this.renderRacers();
     this.ready = this.restore();
+    mountTour(this.root);
   }
 
   // ---------- What a game reads ----------

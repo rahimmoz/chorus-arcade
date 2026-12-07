@@ -190,12 +190,26 @@ try {
       await page.waitForSelector('.feedback-dialog[open]', { timeout: 5000 });
       const feedback = await page.evaluate(() => ({
         title: document.querySelector('.feedback-dialog h2')?.textContent?.trim() ?? '',
-        links: [...document.querySelectorAll('.feedback-option')].map((a) => a.getAttribute('href') ?? ''),
+        tabs: [...document.querySelectorAll('.feedback-tab')].map((button) => button.textContent?.trim() ?? ''),
+        message: !!document.querySelector('.feedback-message'),
         copy: !!document.querySelector('.feedback-copy'),
+        github: document.querySelector('.feedback-github')?.getAttribute('href') ?? '',
       }));
       check(/send feedback/i.test(feedback.title), 'guide: the Feedback dialog did not open');
-      check(feedback.links.length === 2 && feedback.links.every((href) => href.includes('github.com/rahimmoz/marblecut/issues/new?template=')), `guide: the feedback options are not the two issue forms (${feedback.links.join(', ')})`);
-      check(feedback.copy, 'guide: the Feedback dialog has no page-details button');
+      check(feedback.tabs.length === 2 && /bug/i.test(feedback.tabs[0]) && /idea/i.test(feedback.tabs[1]), `guide: the feedback types are missing (${feedback.tabs.join(', ')})`);
+      check(feedback.message, 'guide: the Feedback dialog has no note field');
+      check(feedback.copy, 'guide: the Feedback dialog has no copy button');
+      check(feedback.github.includes('bug_report.yml'), `guide: the bug destination is wrong (${feedback.github})`);
+      await page.click('.feedback-tab[data-kind="idea"]');
+      const ideaDestination = await page.evaluate(() => document.querySelector('.feedback-github')?.getAttribute('href') ?? '');
+      check(ideaDestination.includes('feature_request.yml'), `guide: the idea destination is still a bug form (${ideaDestination})`);
+      await page.fill('.feedback-message', 'A test suggestion from the smoke pass.');
+      await page.click('.feedback-copy');
+      await page.waitForFunction(() => {
+        const note = document.querySelector('.feedback-copied')?.textContent ?? '';
+        const fallback = document.querySelector('.feedback-debug');
+        return /copied|copy the details/i.test(note) || (!!fallback && !fallback.hasAttribute('hidden'));
+      }, undefined, { timeout: 3000 });
       await page.click('.feedback-close');
       await page.waitForFunction(() => !document.querySelector('.feedback-dialog[open]'), undefined, { timeout: 3000 });
 
@@ -340,6 +354,26 @@ try {
     }));
     check(gameFeedback.present, `${game}: the footer has no Feedback button`);
     check(!gameFeedback.floating, `${game}: the floating Feedback button would cover the action bar`);
+    const hasTour = await page.evaluate(() => !!document.querySelector('#tourOpen'));
+    check(hasTour, `${game}: the panel has no tour button`);
+    if (game === 'race') {
+      check(await page.evaluate(() => document.querySelector('.tour-layer')?.hasAttribute('hidden') ?? false), 'race: the tour opened by itself');
+      await page.click('#tourOpen');
+      await page.waitForSelector('.tour-tip', { timeout: 5000 });
+      const tourFirst = await page.evaluate(() => ({
+        title: document.querySelector('.tour-tip h2')?.textContent?.trim() ?? '',
+        count: document.querySelector('.tour-count')?.textContent?.trim() ?? '',
+        next: document.querySelector('.tour-next')?.textContent?.trim() ?? '',
+      }));
+      check(/start with a song/i.test(tourFirst.title), `race: the tour starts with “${tourFirst.title}”`);
+      check(/1 of 5/i.test(tourFirst.count), `race: the tour starts at “${tourFirst.count}”`);
+      check(tourFirst.next === 'Next', `race: the tour next button says “${tourFirst.next}”`);
+      await page.click('.tour-next');
+      await page.waitForFunction(() => /cast the lineup/i.test(document.querySelector('.tour-tip h2')?.textContent ?? ''), undefined, { timeout: 3000 });
+      await page.click('.tour-skip');
+      await page.waitForFunction(() => document.querySelector('.tour-layer')?.hasAttribute('hidden') ?? false, undefined, { timeout: 3000 });
+      log.push('race: optional tour opened at step 1, advanced and skipped');
+    }
     await loadSong(page, SECONDS);
     await buildClip(page);
     const extras = [];
@@ -437,6 +471,17 @@ try {
     check(phone.outside.length === 0, `${game}: on a ${phone.size} screen these buttons are off screen: ${phone.outside.join(', ')}`);
     check(!phone.covered, `${game}: on a ${phone.size} screen the build button is covered by something else`);
     check(phone.sideways <= 1, `${game}: the page scrolls ${phone.sideways} px sideways on a ${phone.size} screen`);
+    if (game === 'race') {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.click('#tourOpen');
+      await page.waitForSelector('.tour-tip', { timeout: 5000 });
+      const tourPhone = await page.evaluate(() => {
+        const tip = document.querySelector('.tour-tip')?.getBoundingClientRect();
+        return { inside: !!tip && tip.left >= -0.5 && tip.top >= -0.5 && tip.right <= innerWidth + 0.5 && tip.bottom <= innerHeight + 0.5 };
+      });
+      check(tourPhone.inside, 'race: the tour card does not fit at 390 px');
+      await page.click('.tour-skip');
+    }
 
     await page.close();
     check(errors.length === 0, errors.join('\n'));
