@@ -1,11 +1,11 @@
 name: Feature request
-description: Suggest a game, a control, or a way to make MarbleCut easier.
+description: Suggest a game, a control, or a way to make Chorus Arcade easier.
 title: "[Idea] "
 body:
   - type: markdown
     attributes:
       value: |
-        MarbleCut is free, open source and browser-only, so ideas that work without a server or an account fit best.
+        Chorus Arcade is free, open source and browser-only, so ideas that work without a server or an account fit best.
   - type: textarea
     id: idea
     attributes:

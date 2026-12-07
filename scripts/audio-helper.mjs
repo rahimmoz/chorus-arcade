@@ -132,7 +132,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`MarbleCut audio helper on http://${HOST}:${PORT}`);
+  console.log(`Chorus Arcade audio helper on http://${HOST}:${PORT}`);
   console.log(`Allowed browser origins: ${[...ORIGINS].join(', ')}`);
   console.log('Run "yt-dlp --version" to check the downloader; the helper only accepts YouTube URLs.');
 });

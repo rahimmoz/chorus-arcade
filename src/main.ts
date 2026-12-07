@@ -199,7 +199,7 @@ $('export').addEventListener('click', async () => {
   const clip = race, audio = mix;
   stopPreview(); setBusy(true);
   await saveClip({
-    renderer, clip, status, bar: $<HTMLProgressElement>('bar'), filename: `marblecut-${clip.seed}`,
+    renderer, clip, status, bar: $<HTMLProgressElement>('bar'), filename: `chorus-arcade-${clip.seed}`,
     mix: async () => audio,
   });
   setBusy(false);

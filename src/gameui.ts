@@ -84,7 +84,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 
 const MARKUP = `
 <header>
-  <a class="back" href="./">← MarbleCut Arcade</a>
+  <a class="back" href="./">← Chorus Arcade</a>
   <h1 data-fill="name"></h1>
   <p data-fill="blurb"></p>
   <button type="button" class="tour-open" id="tourOpen">Take the 60-second tour <span aria-hidden="true">→</span></button>

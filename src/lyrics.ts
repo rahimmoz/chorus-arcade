@@ -27,7 +27,7 @@ export type LyricsResult =
 
 const API = 'https://lrclib.net/api/search';
 /** LRCLIB asks clients to identify themselves, and allows this header through CORS. */
-const CLIENT = 'MarbleCut (browser-only music video maker)';
+const CLIENT = 'Chorus Arcade (browser-only music video maker)';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 

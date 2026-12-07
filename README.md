@@ -1,8 +1,10 @@
-# MarbleCut Arcade
+# Chorus Arcade
 
 **Live: [rahimmoz.github.io/marblecut](https://rahimmoz.github.io/marblecut/)** — free, no account, no watermark, and everything runs in the browser.
 
-Marble Race is the first game in MarbleCut Arcade: a free, browser-only maker for music videos where the winner
+The repo, GitHub Pages path and tip handles still use the `marblecut` slug. Canonical and share URLs stay on that live path until the repo is renamed or a custom domain is added.
+
+Marble Race is the first game in Chorus Arcade: a free, browser-only maker for music videos where the winner
 sings. Drop in a song (or paste a direct audio link), name
 the marbles, and export a 1080×1920 MP4 where the marble in the lead is the one "singing". The song is optional:
 give the racers their own tracks instead and the lead racer's track is the soundtrack. Nothing is uploaded
@@ -300,7 +302,7 @@ pre-wired as plain links. Only tips with a URL are listed — paste each account
 the arcade stays free and accountless.
 
 The same list makes tipping visible without leaving the games: the shelf closes with a support card (`#tipsCta`, filled
-by `src/hub.ts`) whose buttons go straight to each live tip page, its masthead carries a filled *♥ Support MarbleCut*
+by `src/hub.ts`) whose buttons go straight to each live tip page, its masthead carries a filled *♥ Support Chorus Arcade*
 button, and the Support link in every footer is a filled pill instead of one more grey link. Add a tip to `src/tips.ts`
 and it appears in all of those at once.
 
@@ -324,7 +326,7 @@ bottom of the screen, so **Build** stays reachable while the long control column
 
 ## Music without a file
 
-MarbleCut never writes song audio to disk, and the primary path needs no local tools at all:
+Chorus Arcade never writes song audio to disk, and the primary path needs no local tools at all:
 
 1. **30-second iTunes preview (primary).** Type a song name and press **Load**, or paste a YouTube or Spotify track
    link (the app reads its page title through oEmbed first), then pick the matching result in the dialog. Either way
@@ -425,7 +427,7 @@ A preset picked on a racer is a **per-race override**: it applies immediately, a
 differs from the character's saved preset, with a **Save as …'s preset** button to make it the default. The
 eight starters are the library's built-in characters, so their saved presets come back on reload.
 
-MarbleCut cannot offer a catalogue of ready-made AI voices: those come from hosted services that generate them
+Chorus Arcade cannot offer a catalogue of ready-made AI voices: those come from hosted services that generate them
 on their servers. You bring the audio, the library just remembers it.
 
 ## Subtitles
@@ -445,7 +447,7 @@ are large, so timed lyrics come from the database or an `.lrc` file first.
 ## Voices
 
 The "leader sings" effect usually needs one aligned track per racer: the same song, same timing, sung in that
-racer's voice. MarbleCut does not generate voices. Options for making them:
+racer's voice. Chorus Arcade does not generate voices. Options for making them:
 
 - Make AI covers elsewhere (hosted voice-cover sites, or local tools such as RVC / Applio), export each, and load them all at once with **Load voices**: each file is assigned to the racer whose name is in its file name (`Ruby.wav`, `Ruby_cover.mp3`, or `song - Ruby.wav`). Anything that matches no racer is listed so you can rename it or load it from that racer's **Voice** button, which lists the voices already saved in your library (with a file chooser for a one-off track).
 - Use vocal-only stems over the song and set **Song volume** to your taste so the instrumental stays constant.

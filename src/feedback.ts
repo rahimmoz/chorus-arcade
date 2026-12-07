@@ -32,7 +32,7 @@ export function mountFeedback(): void {
   dialog.innerHTML = `
     <div class="feedback-head">
       <div>
-        <p class="feedback-kicker">No account on MarbleCut</p>
+        <p class="feedback-kicker">No account on Chorus Arcade</p>
         <h2 id="feedbackTitle">Send feedback</h2>
       </div>
       <button type="button" class="feedback-close" aria-label="Close feedback">×</button>
@@ -55,7 +55,7 @@ export function mountFeedback(): void {
     </div>
     <pre class="feedback-debug" hidden></pre>
     <p class="feedback-note">Page details are added to the copy. GitHub needs a free account; copying never does.
-      MarbleCut has no server and collects nothing.</p>
+      Chorus Arcade has no server and collects nothing.</p>
   `;
 
   const trigger = document.createElement('button');
@@ -89,7 +89,7 @@ export function mountFeedback(): void {
   const noteText = (): string => {
     const body = message.value.trim();
     return [
-      kind === 'bug' ? 'A MarbleCut bug report' : 'A MarbleCut suggestion',
+      kind === 'bug' ? 'A Chorus Arcade bug report' : 'A Chorus Arcade suggestion',
       pageDetails(),
       '',
       body || '(No note yet.)',
@@ -98,7 +98,7 @@ export function mountFeedback(): void {
 
   const syncEmail = (): void => {
     if (!email) return;
-    const subject = kind === 'bug' ? 'MarbleCut bug report' : 'MarbleCut suggestion';
+    const subject = kind === 'bug' ? 'Chorus Arcade bug report' : 'Chorus Arcade suggestion';
     email.href = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(noteText())}`;
   };
 

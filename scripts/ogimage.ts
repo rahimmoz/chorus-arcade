@@ -82,7 +82,7 @@ c.fill();
 
 c.fillStyle = '#3a46ff';
 c.font = '800 19px "Segoe UI", Arial, sans-serif';
-c.fillText('MARBLECUT ARCADE', 72, 94);
+c.fillText('CHORUS ARCADE', 72, 94);
 
 c.fillStyle = '#1a1838';
 c.font = '800 68px "Segoe UI", Arial, sans-serif';

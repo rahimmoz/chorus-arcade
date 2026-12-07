@@ -16,7 +16,7 @@ Run:
   python make_covers.py --song song.mp3 --voices voices --applio C:\\Applio --out covers
   # Applio ships its own Python; if the above fails use:  --applio-python C:\\Applio\\env\\python.exe
 
-Then in MarbleCut: load covers/instrumental.wav as the song, click "Load voices" and pick the other files in covers/.
+Then in Chorus Arcade: load covers/instrumental.wav as the song, click "Load voices" and pick the other files in covers/.
 Applio's CLI flags change between versions: if it errors, run `python core.py infer -h` inside the Applio folder.
 """
 import argparse, shutil, subprocess, sys, wave

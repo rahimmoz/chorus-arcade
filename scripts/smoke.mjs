@@ -272,7 +272,10 @@ try {
         check(arrival?.status() === 404, `GitHub Pages would answer 404 here; this server answered ${arrival?.status()}`);
         // The page finds its root with a few HEAD requests, so wait for that before reading the hrefs; if it never
         // resolves, the assertions below say why instead of this wait timing out with no useful message.
-        await page.waitForFunction(() => document.querySelector('link[rel="icon"]')?.href.startsWith(`${location.origin}/arcade/`), undefined, { timeout: 5000 }).catch(() => {});
+        await page.waitForFunction(() => {
+          const icon = document.querySelector('link[rel="icon"]');
+          return !!icon && new URL(icon.href).pathname === '/arcade/favicon.svg';
+        }, undefined, { timeout: 5000 }).catch(() => {});
         const landed = await page.evaluate(() => {
           const icon = document.querySelector('link[rel="icon"]');
           return {
@@ -288,7 +291,7 @@ try {
         check(landed.links.length >= 5, `the 404 offers only ${landed.links.length} way(s) onward`);
         const lost = landed.links.filter((href) => !href.startsWith('/arcade/'));
         check(lost.length === 0, `from a sub-path the 404 links point inside the missing folder: ${lost.join(', ')}`);
-        check(landed.icon.startsWith('/arcade/'), `the 404 icon resolves to ${landed.icon || 'nothing'}, not the arcade`);
+        check(landed.icon === '/arcade/favicon.svg', `the 404 icon resolves to ${landed.icon || 'nothing'}, not /arcade/favicon.svg`);
         for (const href of new Set([...landed.links, landed.icon])) {
           const answer = await fetch(origin + href, { method: 'HEAD' });
           check(answer.ok, `the 404 links to ${href}, which answers ${answer.status}`);
