@@ -1,8 +1,8 @@
 # Chorus Arcade
 
-**Live: [rahimmoz.github.io/marblecut](https://rahimmoz.github.io/marblecut/)** — free, no account, no watermark, and everything runs in the browser.
+**Live: [rahimmoz.github.io/chorus-arcade](https://rahimmoz.github.io/chorus-arcade/)** — free, no account, no watermark, and everything runs in the browser.
 
-The repo, GitHub Pages path and tip handles still use the `marblecut` slug. Canonical and share URLs stay on that live path until the repo is renamed or a custom domain is added.
+The repo and GitHub Pages path now use the `chorus-arcade` slug; any tip handles remain separate. Canonical and share URLs point at the new Pages path; the prepared custom-domain migration is documented in [docs/custom-domain.md](docs/custom-domain.md) and is not active.
 
 Marble Race is the first game in Chorus Arcade: a free, browser-only maker for music videos where the winner
 sings. Drop in a song (or paste a direct audio link), name
@@ -39,8 +39,8 @@ npm run racetest   # headless: the race, its course and camera, determinism and 
 ```
 
 `npm test` is the one command that gates the arcade: the type-check, then every suite in `scripts/` that asserts —
-links, presets, LRC timings, iTunes/Archive parsing, the beat grid, Marble Race, Onbeat, Mic Clash, Hot Mic, Rush and
-the local audio helper — and a last headless Chrome pass that opens every game page. That pass also opens
+links, presets, LRC timings, iTunes/Archive parsing, the beat grid, the custom-domain switch, Marble Race, Onbeat,
+Mic Clash, Hot Mic, Rush and the local audio helper — and a last headless Chrome pass that opens every game page. That pass also opens
 `/support.html`, which is not a game and so is loaded by nothing else in the gate: its tip cards have to be real `https`
 links (or its empty note has to stand in) with no console errors, so a typo in `src/support.ts` fails the gate instead of
 shipping. Then it builds a clip on Rush and clicks **Export** once. That pass
@@ -252,14 +252,14 @@ grid's telegraphs and blasts, determinism, pressure scaling and rigging headless
 ## Publishing
 
 The build is static, so any static host works, and `base: './'` means the same `dist/` runs at a project page
-(`https://you.github.io/marblecut/`) or on a custom domain. The repo ships a GitHub Pages workflow:
+(`https://you.github.io/your-repo/`) or on a custom domain. The repo ships a GitHub Pages workflow:
 `.github/workflows/deploy.yml` runs `npm test`, `npm run smoketest` and `npm run build` on every push to `main`, then
 publishes `dist/`. The smoke pass is what guards the built 404 at a sub-path: GitHub Pages answers a missing URL with
 `404.html` but keeps the address, so a relative link there would resolve inside the folder that does not exist.
 
 1. Push the repo to GitHub, then set Settings → Pages → Source to **GitHub Actions**.
 2. The first push runs the gate (the runner image has Chrome) and publishes the site.
-3. A custom domain needs a `CNAME` file in `dist/` plus DNS pointing at GitHub Pages.
+3. A custom domain needs DNS pointing at GitHub Pages and a `public/CNAME` in the build. The switch is prepared but not active: read [docs/custom-domain.md](docs/custom-domain.md) before running `npm run domain:switch`.
 
 The local yt-dlp helper is hidden outside `localhost`/`127.0.0.1`: it only listens on loopback and only answers local
 origins, so a hosted page cannot use it. Previews, tab capture, Internet Archive and LRCLIB work from any origin.
@@ -269,9 +269,9 @@ origins, so a hosted page cannot use it. Previews, tab capture, Internet Archive
 Every shareable page — the shelf, the support and legal pages and all five game pages — carries Open Graph and Twitter
 card tags plus a `theme-color` matching the shelf's background (`#e9e7f4`), so a pasted `race.html` or `rush.html` link
 previews with that game's title instead of a bare URL. They also carry an absolute `og:url`, an `og:image` and a
-canonical link, and the card is `summary_large_image`. The URLs point at the GitHub Pages origin
-(`https://rahimmoz.github.io/marblecut/`); when the site moves to a custom domain, update them in the page heads and
-in `public/robots.txt` and `public/sitemap.xml`.
+canonical link, and the card is `summary_large_image`. The URLs currently point at the GitHub Pages origin
+(`https://rahimmoz.github.io/chorus-arcade/`). The prepared `npm run domain:switch` updates the page heads,
+`public/robots.txt` and `public/sitemap.xml` together; see [docs/custom-domain.md](docs/custom-domain.md).
 
 `public/og.png` (1200×630) and `public/hero.jpg` are real race frames, not stock art. `npm run ogimage` redraws both;
 commit the result after a visual or renderer change so the share card never shows a version of the game that no longer

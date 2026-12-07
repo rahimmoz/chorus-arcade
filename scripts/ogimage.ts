@@ -112,7 +112,7 @@ for (const chip of chips) {
 
 c.fillStyle = '#66638a';
 c.font = '600 19px "Segoe UI", Arial, sans-serif';
-c.fillText('rahimmoz.github.io/marblecut', 72, 578);
+c.fillText('rahimmoz.github.io/chorus-arcade', 72, 578);
 
 writeFileSync('public/og.png', og.toBuffer('image/png'));
 console.log('wrote public/og.png (1200x630)');

@@ -1,7 +1,7 @@
 import './feedback.css';
 
-const BUG_LINK = 'https://github.com/rahimmoz/marblecut/issues/new?template=bug_report.yml';
-const IDEA_LINK = 'https://github.com/rahimmoz/marblecut/issues/new?template=feature_request.yml';
+const BUG_LINK = 'https://github.com/rahimmoz/chorus-arcade/issues/new?template=bug_report.yml';
+const IDEA_LINK = 'https://github.com/rahimmoz/chorus-arcade/issues/new?template=feature_request.yml';
 
 // Set this to a public role address (not a personal inbox) to turn on the one-click email path. It is deliberately
 // blank so the site never invents or scrapes an address; copying a complete note works without it.
