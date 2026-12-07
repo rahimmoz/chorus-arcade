@@ -52,6 +52,18 @@ try {
     if (!ok) throw new Error(message);
   };
 
+  /** The tour card must stay inside the viewport and clear of the control it is spotlighting. */
+  const tourLayout = (page) => page.evaluate(() => {
+    const tip = document.querySelector('.tour-tip')?.getBoundingClientRect();
+    const spot = document.querySelector('.tour-spot')?.getBoundingClientRect();
+    if (!tip || !spot) return { inside: false, overlap: true, step: '' };
+    return {
+      inside: tip.left >= -0.5 && tip.top >= -0.5 && tip.right <= innerWidth + 0.5 && tip.bottom <= innerHeight + 0.5,
+      overlap: !(tip.right <= spot.left || tip.left >= spot.right || tip.bottom <= spot.top || tip.top >= spot.bottom),
+      step: document.querySelector('.tour-count')?.textContent?.trim() ?? '',
+    };
+  });
+
   /**
    * A page meant to be shared has to carry its preview tags. Nothing in the dev server or the build enforces them, so
    * without this a new page would ship as a bare link, which no other check here would notice.
@@ -371,11 +383,25 @@ try {
       check(/start with a song/i.test(tourFirst.title), `race: the tour starts with “${tourFirst.title}”`);
       check(/1 of 5/i.test(tourFirst.count), `race: the tour starts at “${tourFirst.count}”`);
       check(tourFirst.next === 'Next', `race: the tour next button says “${tourFirst.next}”`);
+      await page.waitForTimeout(400);
+      const firstLayout = await tourLayout(page);
+      check(firstLayout.inside, 'race: the tour card does not fit on step 1 at the desktop size');
+      check(!firstLayout.overlap, 'race: the tour card covers the highlighted control on step 1');
       await page.click('.tour-next');
       await page.waitForFunction(() => /cast the lineup/i.test(document.querySelector('.tour-tip h2')?.textContent ?? ''), undefined, { timeout: 3000 });
+      await page.waitForTimeout(400);
+      const secondLayout = await tourLayout(page);
+      check(secondLayout.inside, 'race: the tour card does not fit on step 2 at the desktop size');
+      check(!secondLayout.overlap, 'race: the tour card covers the highlighted control on step 2');
+      await page.click('.tour-next');
+      await page.waitForFunction(() => /tune the run/i.test(document.querySelector('.tour-tip h2')?.textContent ?? ''), undefined, { timeout: 3000 });
+      await page.waitForTimeout(400);
+      const thirdLayout = await tourLayout(page);
+      check(thirdLayout.inside, 'race: the tour card does not fit on step 3 at the desktop size');
+      check(!thirdLayout.overlap, 'race: the tour card covers the highlighted control on step 3');
       await page.click('.tour-skip');
       await page.waitForFunction(() => document.querySelector('.tour-layer')?.hasAttribute('hidden') ?? false, undefined, { timeout: 3000 });
-      log.push('race: optional tour opened at step 1, advanced and skipped');
+      log.push('race: optional tour opened, steps 1–3 stayed clear and in frame, then skipped');
     }
     await loadSong(page, SECONDS);
     await buildClip(page);
@@ -478,12 +504,15 @@ try {
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.click('#tourOpen');
       await page.waitForSelector('.tour-tip', { timeout: 5000 });
-      const tourPhone = await page.evaluate(() => {
-        const tip = document.querySelector('.tour-tip')?.getBoundingClientRect();
-        return { inside: !!tip && tip.left >= -0.5 && tip.top >= -0.5 && tip.right <= innerWidth + 0.5 && tip.bottom <= innerHeight + 0.5 };
-      });
-      check(tourPhone.inside, 'race: the tour card does not fit at 390 px');
+      for (let step = 0; step < 5; step++) {
+        await page.waitForTimeout(400);
+        const box = await tourLayout(page);
+        check(box.inside, `race: the tour card does not fit at 390 px on ${box.step || `step ${step + 1}`}`);
+        check(!box.overlap, `race: the tour card covers the highlighted control at 390 px on ${box.step || `step ${step + 1}`}`);
+        if (step < 4) await page.click('.tour-next');
+      }
       await page.click('.tour-skip');
+      log.push('race: the tour stayed in frame and clear of its target at 390 px across five steps');
     }
 
     await page.close();

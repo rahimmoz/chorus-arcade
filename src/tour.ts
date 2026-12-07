@@ -21,24 +21,31 @@ export function mountTour(panel: HTMLElement): void {
     ?? document.querySelector<HTMLElement>('.stage .actions');
   if (sections.length < 4 || !actions) return;
 
+  // Point at the control each step is talking about, not the whole tall section. A small target leaves the tip a
+  // place to sit beside or above it, instead of forcing the card over the controls it is explaining.
+  const songTarget = sections[0].querySelector<HTMLElement>('.row.url') ?? sections[0];
+  const racerTarget = sections[1].querySelector<HTMLElement>('#racers li') ?? sections[1];
+  const runTarget = sections[2].querySelector<HTMLElement>('.row') ?? sections[2];
+  const lyricTarget = sections[3].querySelector<HTMLElement>('#lrc') ?? sections[3];
+
   const steps: TourStep[] = [
     {
-      target: sections[0],
+      target: songTarget,
       title: 'Start with a song',
       body: 'Type a song name and press Load for a 30-second preview, or drop in a file. The waveform and Starts at choose the section. Nothing is uploaded.',
     },
     {
-      target: sections[1],
+      target: racerTarget,
       title: 'Cast the lineup',
       body: 'Rename each racer, pick a colour and a face, or add preset characters. Voices are optional — a song on its own is enough.',
     },
     {
-      target: sections[2],
+      target: runTarget,
       title: 'Tune the run',
       body: 'Choose a winner and a seed, or leave New seed every build on. The controls that belong to this game show up here too.',
     },
     {
-      target: sections[3],
+      target: lyricTarget,
       title: 'Lyrics are optional',
       body: 'Paste timed lyrics or use Find lyrics. They are re-timed to the clip, so you can skip this section entirely.',
     },
@@ -85,22 +92,73 @@ export function mountTour(panel: HTMLElement): void {
   function position(): void {
     if (layer.hidden) return;
     const rect = steps[index].target.getBoundingClientRect();
-    const pad = 7, margin = 14, gap = 10;
-    const spotTop = Math.max(pad, Math.min(innerHeight - pad - 24, rect.top - pad));
-    const spotLeft = Math.max(pad, Math.min(innerWidth - pad - 24, rect.left - pad));
-    const spotWidth = Math.max(0, Math.min(innerWidth - spotLeft - pad, rect.width + pad * 2));
-    const spotHeight = Math.max(0, Math.min(innerHeight - spotTop - pad, rect.height + pad * 2));
+    const pad = 7, margin = 12, gap = 12;
+    const viewportW = document.documentElement.clientWidth;
+    const viewportH = window.innerHeight;
+    const spotTop = Math.max(4, Math.min(viewportH - 4 - 28, rect.top - pad));
+    const spotLeft = Math.max(4, Math.min(viewportW - 4 - 28, rect.left - pad));
+    const spotWidth = Math.max(0, Math.min(viewportW - spotLeft - 4, rect.width + pad * 2));
+    const spotHeight = Math.max(0, Math.min(viewportH - spotTop - 4, rect.height + pad * 2));
+    const spotRight = spotLeft + spotWidth;
+    const spotBottom = spotTop + spotHeight;
     spot.style.cssText = `top:${spotTop}px;left:${spotLeft}px;width:${spotWidth}px;height:${spotHeight}px;`;
 
+    // Reset every inline placement and the sheet classes, so the next step starts from the CSS defaults.
+    tip.classList.remove('tour-tip--sheet', 'tour-tip--top', 'tour-tip--bottom');
+    tip.style.left = '';
+    tip.style.right = '';
+    tip.style.top = '';
+    tip.style.bottom = '';
+    tip.style.maxHeight = '';
     const tipWidth = tip.offsetWidth;
-    const tipHeight = tip.offsetHeight;
-    const left = Math.max(margin, Math.min(rect.left, innerWidth - tipWidth - margin));
-    let top: number;
-    if (rect.bottom + gap + tipHeight <= innerHeight - margin) top = rect.bottom + gap;
-    else if (rect.top - gap - tipHeight >= margin) top = rect.top - gap - tipHeight;
-    else top = Math.max(margin, innerHeight - tipHeight - margin);
-    tip.style.left = `${left}px`;
-    tip.style.top = `${top}px`;
+    let tipHeight = tip.offsetHeight;
+
+    // With a side-by-side layout, prefer the dark stage: the card then covers neither the panel nor the target.
+    if (viewportW > 900) {
+      const rightSpace = viewportW - spotRight - margin;
+      const leftSpace = spotLeft - margin;
+      const preferRight = rightSpace >= tipWidth && (rightSpace >= leftSpace || spotLeft < viewportW / 2);
+      if (preferRight) {
+        tip.style.left = `${spotRight + gap}px`;
+        tip.style.top = `${Math.max(margin, Math.min(viewportH - tipHeight - margin, spotTop))}px`;
+        return;
+      }
+      if (leftSpace >= tipWidth) {
+        tip.style.left = `${spotLeft - gap - tipWidth}px`;
+        tip.style.top = `${Math.max(margin, Math.min(viewportH - tipHeight - margin, spotTop))}px`;
+        return;
+      }
+      const below = spotBottom + gap;
+      const above = spotTop - gap - tipHeight;
+      if (below + tipHeight <= viewportH - margin) {
+        tip.style.left = `${Math.max(margin, Math.min(viewportW - tipWidth - margin, spotLeft))}px`;
+        tip.style.top = `${below}px`;
+        return;
+      }
+      if (above >= margin) {
+        tip.style.left = `${Math.max(margin, Math.min(viewportW - tipWidth - margin, spotLeft))}px`;
+        tip.style.top = `${above}px`;
+        return;
+      }
+    }
+
+    // Narrow, or no side room: a compact sheet. Choose the side with more room and cap the sheet to that room, so a
+    // wrapped target row on a short screen cannot end up under the card. The extra content scrolls inside the sheet.
+    const topRoom = spotTop - gap - margin;
+    const bottomRoom = viewportH - spotBottom - gap - margin;
+    const topSheet = index === steps.length - 1 ? topRoom >= bottomRoom : topRoom > bottomRoom;
+    tip.classList.add('tour-tip--sheet', topSheet ? 'tour-tip--top' : 'tour-tip--bottom');
+    tipHeight = tip.offsetHeight;
+    tip.style.maxHeight = `${Math.max(96, Math.min(tipHeight, topSheet ? topRoom : bottomRoom))}px`;
+
+    // If a very short screen still makes the sheet touch the target, try the other side once.
+    const tipBox = tip.getBoundingClientRect();
+    const spotBox = spot.getBoundingClientRect();
+    const overlap = !(tipBox.right <= spotBox.left || tipBox.left >= spotBox.right || tipBox.bottom <= spotBox.top || tipBox.top >= spotBox.bottom);
+    if (overlap) {
+      tip.classList.toggle('tour-tip--top', !topSheet);
+      tip.classList.toggle('tour-tip--bottom', topSheet);
+    }
   }
 
   function show(): void {
@@ -111,7 +169,14 @@ export function mountTour(panel: HTMLElement): void {
     progress.style.width = `${((index + 1) / steps.length) * 100}%`;
     prev.disabled = index === 0;
     next.textContent = index === steps.length - 1 ? 'Done' : 'Next';
-    step.target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    tip.scrollTop = 0;
+    // Park the target at the top (or the action bar at the bottom on the last step). The card then owns the rest of
+    // the viewport and can show its full text without ever sitting on the control it is describing.
+    step.target.scrollIntoView({
+      block: index === steps.length - 1 ? 'end' : 'start',
+      inline: 'nearest',
+      behavior: reducedMotion() ? 'auto' : 'smooth',
+    });
     window.setTimeout(position, reducedMotion() ? 0 : 280);
     position();
     tip.focus({ preventScroll: true });
